@@ -1056,6 +1056,89 @@
     gap: 14px;
   }
 
+  /* Difficulty selector bar + Collapsible question accordion */
+  .diff-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 6px 0 14px;
+  }
+
+  .diff-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .diff-pill {
+    appearance: none;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    font-weight: 700;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .diff-pill:hover {
+    color: var(--text);
+    border-color: var(--border-bright);
+    background: var(--surface);
+  }
+
+  .diff-pill.active.diff-easy {
+    background: rgba(34, 197, 94, 0.15);
+    border-color: rgba(34, 197, 94, 0.55);
+    color: #86efac;
+  }
+
+  .diff-pill.active.diff-med {
+    background: rgba(245, 158, 11, 0.15);
+    border-color: rgba(245, 158, 11, 0.55);
+    color: #fde68a;
+  }
+
+  .diff-pill.active.diff-hard {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: rgba(239, 68, 68, 0.55);
+    color: #fca5a5;
+  }
+
+  .diff-pill.active.diff-all {
+    background: var(--accent-dim);
+    border-color: rgba(56, 189, 248, 0.55);
+    color: #bae6fd;
+  }
+
+  .diff-count {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+
+  .diff-count.done {
+    background: var(--ok-bg);
+    border-color: rgba(34, 197, 94, 0.45);
+    color: var(--ok);
+  }
+
+  .toggle-all-btn {
+    white-space: nowrap;
+  }
+
   .q-card {
     background: var(--surface);
     border: 1px solid var(--border);
@@ -1068,15 +1151,63 @@
     border-color: rgba(34, 197, 94, 0.55);
   }
 
-  .q-head {
-    padding: 11px 16px;
+  .q-head-btn {
+    appearance: none;
+    width: 100%;
+    text-align: left;
+    padding: 12px 16px;
     background: rgba(15, 23, 42, 0.35);
+    border: none;
     border-bottom: 1px solid var(--border);
+    color: inherit;
+    font-family: inherit;
+    cursor: pointer;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
+    transition: background 0.15s ease;
+  }
+
+  .q-head-btn:hover {
+    background: rgba(30, 41, 59, 0.85);
+  }
+
+  .q-card.is-collapsed .q-head-btn {
+    border-bottom-color: transparent;
+  }
+
+  .q-card.is-collapsed .q-collapsible {
+    display: none;
+  }
+
+  .q-head-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+  }
+
+  .q-chevron {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    transition: transform 0.18s ease;
+    display: inline-block;
+    line-height: 1;
+  }
+
+  .q-card.is-collapsed .q-chevron {
+    transform: rotate(-90deg);
+  }
+
+  .next-q-wrap {
+    margin-top: 9px;
+  }
+
+  .next-q-btn {
+    font-size: 0.82rem;
+    padding: 6px 12px;
   }
 
   .q-title-wrap {
@@ -1629,8 +1760,23 @@
       padding: 4px 8px;
       max-width: min(100%, 72vw);
     }
-    .q-head {
-      padding: 10px 12px;
+    .diff-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      width: 100%;
+      gap: 6px;
+    }
+    .diff-pill {
+      min-height: 42px;
+      justify-content: space-between;
+      padding: 8px 11px;
+    }
+    .toggle-all-btn {
+      width: 100%;
+      min-height: 40px;
+    }
+    .q-head-btn {
+      padding: 11px 12px;
     }
     .q-prompt {
       padding: 10px 12px 0;
@@ -3248,6 +3394,7 @@ END;`,
 
   let state = loadState();
   let lastFocusedBeforeModal = null;
+  const openCardIds = new Set();
 
   function defaultState() {
     return {
@@ -3255,6 +3402,7 @@ END;`,
       status: {},
       readLessons: {},
       topicSubView: {},
+      topicDiff: {},
       mixOrder: shuffleArray(QUESTIONS.map(q => q.id)),
       mixOnlyWeak: false,
       mixDiff: 'all',
@@ -3274,6 +3422,7 @@ END;`,
         status: (parsed.status && typeof parsed.status === 'object') ? parsed.status : {},
         readLessons: (parsed.readLessons && typeof parsed.readLessons === 'object') ? parsed.readLessons : {},
         topicSubView: (parsed.topicSubView && typeof parsed.topicSubView === 'object') ? parsed.topicSubView : {},
+        topicDiff: (parsed.topicDiff && typeof parsed.topicDiff === 'object') ? parsed.topicDiff : {},
         mixOrder: Array.isArray(parsed.mixOrder) && parsed.mixOrder.length === QUESTIONS.length
           ? parsed.mixOrder.filter(id => QUESTION_MAP[id])
           : base.mixOrder,
@@ -3284,6 +3433,105 @@ END;`,
     } catch (err) {
       console.warn('localStorage okunamadı, varsayılan durum kullanılıyor:', err);
       return defaultState();
+    }
+  }
+
+  function ensureDefaultOpenCard(visibleQuestions) {
+    if (!visibleQuestions.length) return;
+    if (visibleQuestions.some(q => openCardIds.has(q.id))) return;
+    const firstWeak = visibleQuestions.find(isQuestionWeak);
+    openCardIds.add((firstWeak || visibleQuestions[0]).id);
+  }
+
+  function setCardOpen(cardEl, qId, open) {
+    if (!cardEl) return;
+    if (open) openCardIds.add(qId);
+    else openCardIds.delete(qId);
+    cardEl.classList.toggle('is-collapsed', !open);
+    const btn = cardEl.querySelector('.q-head-btn');
+    if (btn) btn.setAttribute('aria-expanded', String(open));
+  }
+
+  function updateDiffPillCounts(topicId) {
+    const topicQuestions = QUESTIONS.filter(q => q.topic === topicId);
+    ['easy', 'med', 'hard', 'all'].forEach(key => {
+      const pill = document.querySelector(`.diff-pill[data-diff-key="${key}"]`);
+      if (!pill) return;
+      const items = key === 'all' ? topicQuestions : topicQuestions.filter(q => q.diff === key);
+      const doneCount = items.filter(q => !isQuestionWeak(q)).length;
+      const countEl = pill.querySelector('.diff-count');
+      if (countEl) {
+        countEl.textContent = `${doneCount}/${items.length}`;
+        countEl.classList.toggle('done', doneCount === items.length && items.length > 0);
+      }
+    });
+  }
+
+  function getNextQuestionInfo(currentQ) {
+    if (state.activeTab === 'mix') {
+      const ordered = state.mixOrder.map(id => QUESTION_MAP[id]).filter(Boolean);
+      let visible = ordered;
+      if (state.mixDiff !== 'all') visible = visible.filter(q => q.diff === state.mixDiff);
+      if (state.mixOnlyWeak) visible = visible.filter(q => q.id === currentQ.id || isQuestionWeak(q));
+      const idx = visible.findIndex(q => q.id === currentQ.id);
+      if (idx >= 0 && idx < visible.length - 1) {
+        return { nextQ: visible[idx + 1], switchDiff: null };
+      }
+      return null;
+    }
+
+    const topicId = currentQ.topic;
+    const topicQuestions = QUESTIONS.filter(q => q.topic === topicId);
+    const activeDiff = state.topicDiff[topicId] || 'easy';
+    if (activeDiff === 'all') {
+      const idx = topicQuestions.findIndex(q => q.id === currentQ.id);
+      if (idx >= 0 && idx < topicQuestions.length - 1) {
+        return { nextQ: topicQuestions[idx + 1], switchDiff: null };
+      }
+      return null;
+    }
+    const diffOrder = ['easy', 'med', 'hard'];
+    const sameDiff = topicQuestions.filter(q => q.diff === activeDiff);
+    const idx = sameDiff.findIndex(q => q.id === currentQ.id);
+    if (idx >= 0 && idx < sameDiff.length - 1) {
+      return { nextQ: sameDiff[idx + 1], switchDiff: null };
+    }
+    const dIdx = diffOrder.indexOf(activeDiff);
+    if (dIdx >= 0 && dIdx < diffOrder.length - 1) {
+      const nextDiff = diffOrder[dIdx + 1];
+      const nextItems = topicQuestions.filter(q => q.diff === nextDiff);
+      if (nextItems.length > 0) {
+        return { nextQ: nextItems[0], switchDiff: nextDiff };
+      }
+    }
+    return null;
+  }
+
+  function goToNextQuestion(currentQId) {
+    const currentQ = QUESTION_MAP[currentQId];
+    if (!currentQ) return;
+    const info = getNextQuestionInfo(currentQ);
+    if (!info || !info.nextQ) return;
+
+    openCardIds.delete(currentQId);
+    openCardIds.add(info.nextQ.id);
+
+    if (info.switchDiff && state.activeTab !== 'mix') {
+      state.topicDiff[currentQ.topic] = info.switchDiff;
+      saveState();
+      renderActiveView();
+    } else {
+      const curEl = document.querySelector(`.q-card[data-card-id="${currentQId}"]`);
+      setCardOpen(curEl, currentQId, false);
+      const nextEl = document.querySelector(`.q-card[data-card-id="${info.nextQ.id}"]`);
+      setCardOpen(nextEl, info.nextQ.id, true);
+    }
+
+    const targetEl = document.querySelector(`.q-card[data-card-id="${info.nextQ.id}"]`);
+    if (targetEl) {
+      targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const firstInput = targetEl.querySelector('.blank-input');
+      if (firstInput) setTimeout(() => firstInput.focus({ preventScroll: true }), 220);
     }
   }
 
@@ -4049,12 +4297,28 @@ END;`,
     saveState();
     updateCardScore(q);
     updateProgressUI();
+    if (state.activeTab !== 'mix') updateDiffPillCounts(q.topic);
 
     const fb = card.querySelector('.q-feedback');
     fb.classList.remove('hidden', 'ok', 'has-err', 'revealed');
     if (correctCount === q.blanks.length) {
       fb.classList.add('ok');
       fb.innerHTML = `<strong>Tam doğru! (${correctCount}/${q.blanks.length})</strong> Bu sorudaki tüm boşluklar geçerli.`;
+      const nextInfo = getNextQuestionInfo(q);
+      if (nextInfo && nextInfo.nextQ) {
+        const diffLabels = { easy: 'Kolay', med: 'Orta', hard: 'Zor' };
+        const btnWrap = document.createElement('div');
+        btnWrap.className = 'next-q-wrap';
+        const nextBtn = document.createElement('button');
+        nextBtn.type = 'button';
+        nextBtn.className = 'btn btn-primary next-q-btn';
+        nextBtn.textContent = nextInfo.switchDiff
+          ? `Sonraki Seviye (${diffLabels[nextInfo.switchDiff]}) →`
+          : 'Sonraki Soru →';
+        nextBtn.addEventListener('click', () => goToNextQuestion(q.id));
+        btnWrap.appendChild(nextBtn);
+        fb.appendChild(btnWrap);
+      }
     } else {
       fb.classList.add('has-err');
       let html = `<strong>${correctCount} / ${q.blanks.length} doğru.</strong> Eksik veya hatalı boşluklar:<ul>`;
@@ -4137,15 +4401,17 @@ END;`,
     if (firstInput) firstInput.focus();
   }
 
-  function buildQuestionCard(q, numberLabel, showTopicBadge) {
+  function buildQuestionCard(q, numberLabel, showTopicBadge, isOpen) {
     const card = document.createElement('article');
-    card.className = 'q-card';
-    card.dataset.cardId = q.id;
     const st = getCardStats(q);
-    if (st.correct === st.total) card.classList.add('all-correct');
+    const expanded = Boolean(isOpen);
+    card.className = 'q-card' + (st.correct === st.total ? ' all-correct' : '') + (expanded ? '' : ' is-collapsed');
+    card.dataset.cardId = q.id;
 
-    const head = document.createElement('div');
-    head.className = 'q-head';
+    const headBtn = document.createElement('button');
+    headBtn.type = 'button';
+    headBtn.className = 'q-head-btn';
+    headBtn.setAttribute('aria-expanded', String(expanded));
 
     const titleWrap = document.createElement('div');
     titleWrap.className = 'q-title-wrap';
@@ -4176,24 +4442,45 @@ END;`,
       titleWrap.appendChild(tb);
     }
 
-    head.appendChild(titleWrap);
+    headBtn.appendChild(titleWrap);
+
+    const headRight = document.createElement('div');
+    headRight.className = 'q-head-right';
 
     const score = document.createElement('div');
     score.className = 'q-score' + (st.correct === st.total ? ' perfect' : '');
     score.textContent = st.correct === st.total ? `✓ ${st.correct}/${st.total}` : `${st.correct}/${st.total} doğru`;
-    head.appendChild(score);
+    headRight.appendChild(score);
 
-    card.appendChild(head);
+    const chevron = document.createElement('span');
+    chevron.className = 'q-chevron';
+    chevron.setAttribute('aria-hidden', 'true');
+    chevron.textContent = '▾';
+    headRight.appendChild(chevron);
+
+    headBtn.appendChild(headRight);
+
+    headBtn.addEventListener('click', () => {
+      const currentlyOpen = !card.classList.contains('is-collapsed');
+      setCardOpen(card, q.id, !currentlyOpen);
+      const toggleBtn = document.querySelector('.toggle-all-btn');
+      if (toggleBtn && typeof toggleBtn._syncLabel === 'function') toggleBtn._syncLabel();
+    });
+
+    card.appendChild(headBtn);
+
+    const collapsible = document.createElement('div');
+    collapsible.className = 'q-collapsible';
 
     const prompt = document.createElement('p');
     prompt.className = 'q-prompt';
     prompt.innerHTML = q.prompt;
-    card.appendChild(prompt);
+    collapsible.appendChild(prompt);
 
     const body = document.createElement('div');
     body.className = 'q-body';
     body.appendChild(renderQuestionBody(q, numberLabel));
-    card.appendChild(body);
+    collapsible.appendChild(body);
 
     const actions = document.createElement('div');
     actions.className = 'q-actions';
@@ -4226,18 +4513,42 @@ END;`,
     actions.appendChild(hintBtn);
     actions.appendChild(revealBtn);
     actions.appendChild(clearBtn);
-    card.appendChild(actions);
+    collapsible.appendChild(actions);
 
     const hintBox = document.createElement('div');
     hintBox.className = 'q-hint-box hidden';
-    card.appendChild(hintBox);
+    collapsible.appendChild(hintBox);
 
     const fb = document.createElement('div');
     fb.className = 'q-feedback hidden';
     fb.setAttribute('aria-live', 'polite');
-    card.appendChild(fb);
+    collapsible.appendChild(fb);
 
+    card.appendChild(collapsible);
     return card;
+  }
+
+  function createToggleAllButton(visibleQuestions) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-ghost toggle-all-btn';
+    const syncLabel = () => {
+      const allOpen = visibleQuestions.length > 0 && visibleQuestions.every(q => openCardIds.has(q.id));
+      btn.textContent = allOpen ? 'Tümünü Kapat' : 'Tümünü Aç';
+      btn.setAttribute('aria-label', allOpen ? 'Görünür tüm soruları kapat' : 'Görünür tüm soruları aç');
+    };
+    btn._syncLabel = syncLabel;
+    btn.addEventListener('click', () => {
+      const allOpen = visibleQuestions.length > 0 && visibleQuestions.every(q => openCardIds.has(q.id));
+      const nextOpen = !allOpen;
+      visibleQuestions.forEach(q => {
+        const el = document.querySelector(`.q-card[data-card-id="${q.id}"]`);
+        setCardOpen(el, q.id, nextOpen);
+      });
+      syncLabel();
+    });
+    syncLabel();
+    return btn;
   }
 
   function renderActiveView() {
@@ -4319,6 +4630,11 @@ END;`,
       if (state.mixDiff !== 'all') filtered = filtered.filter(q => q.diff === state.mixDiff);
       if (state.mixOnlyWeak) filtered = filtered.filter(isQuestionWeak);
 
+      if (filtered.length > 0) {
+        ensureDefaultOpenCard(filtered);
+        controls.appendChild(createToggleAllButton(filtered));
+      }
+
       if (filtered.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'empty-state';
@@ -4328,7 +4644,7 @@ END;`,
         const list = document.createElement('div');
         list.className = 'cards-list';
         filtered.forEach((q, idx) => {
-          list.appendChild(buildQuestionCard(q, `K-${idx + 1}`, true));
+          list.appendChild(buildQuestionCard(q, `K-${idx + 1}`, true, openCardIds.has(q.id)));
         });
         frag.appendChild(list);
       }
@@ -4380,30 +4696,63 @@ END;`,
 
         frag.appendChild(buildCheatSheet(topic));
 
-        const groups = [
-          { key: 'easy', label: 'Kolay (3 Soru)', desc: 'Temel kavram ve sözdizimi' },
-          { key: 'med', label: 'Orta (3 Soru)', desc: 'Sınav ve uygulama senaryoları' },
-          { key: 'hard', label: 'Zor (1 Soru)', desc: 'Kapsamlı final sorusu' }
-        ];
-
         const topicQuestions = QUESTIONS.filter(q => q.topic === topic.id);
-        let qCounter = 0;
+        const activeDiff = ['easy', 'med', 'hard', 'all'].includes(state.topicDiff[topic.id])
+          ? state.topicDiff[topic.id]
+          : 'easy';
+        const visibleQuestions = activeDiff === 'all'
+          ? topicQuestions
+          : topicQuestions.filter(q => q.diff === activeDiff);
 
-        for (const grp of groups) {
-          const items = topicQuestions.filter(q => q.diff === grp.key);
-          const gh = document.createElement('div');
-          gh.className = `diff-group-header ${grp.key}`;
-          gh.innerHTML = `<h3>${grp.label} <span style="font-weight:400;font-size:0.8rem;color:var(--text-muted)">— ${grp.desc}</span></h3><span class="diff-group-count">${items.filter(q => !isQuestionWeak(q)).length} / ${items.length} tam</span>`;
-          frag.appendChild(gh);
+        ensureDefaultOpenCard(visibleQuestions);
 
-          const list = document.createElement('div');
-          list.className = 'cards-list';
-          for (const q of items) {
-            qCounter++;
-            list.appendChild(buildQuestionCard(q, `${topicIdx + 1}.${qCounter}`, false));
-          }
-          frag.appendChild(list);
+        // 1-tap Difficulty Selector Bar + Tümünü Aç/Kapat
+        const diffBar = document.createElement('div');
+        diffBar.className = 'diff-bar';
+
+        const diffTabs = document.createElement('div');
+        diffTabs.className = 'diff-tabs';
+        diffTabs.setAttribute('role', 'tablist');
+        diffTabs.setAttribute('aria-label', 'Zorluk seçimi');
+
+        [
+          { key: 'easy', label: 'Kolay' },
+          { key: 'med', label: 'Orta' },
+          { key: 'hard', label: 'Zor' },
+          { key: 'all', label: 'Tümü' }
+        ].forEach(item => {
+          const items = item.key === 'all'
+            ? topicQuestions
+            : topicQuestions.filter(q => q.diff === item.key);
+          const doneCount = items.filter(q => !isQuestionWeak(q)).length;
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className = `diff-pill diff-${item.key}` + (activeDiff === item.key ? ' active' : '');
+          pill.dataset.diffKey = item.key;
+          pill.setAttribute('role', 'tab');
+          pill.setAttribute('aria-selected', String(activeDiff === item.key));
+          pill.innerHTML = `<span>${item.label}</span><span class="diff-count ${doneCount === items.length && items.length > 0 ? 'done' : ''}">${doneCount}/${items.length}</span>`;
+          pill.addEventListener('click', () => {
+            state.topicDiff[topic.id] = item.key;
+            saveState();
+            renderActiveView();
+          });
+          diffTabs.appendChild(pill);
+        });
+
+        diffBar.appendChild(diffTabs);
+        if (visibleQuestions.length > 1) {
+          diffBar.appendChild(createToggleAllButton(visibleQuestions));
         }
+        frag.appendChild(diffBar);
+
+        const list = document.createElement('div');
+        list.className = 'cards-list';
+        visibleQuestions.forEach(q => {
+          const qNumber = topicQuestions.indexOf(q) + 1;
+          list.appendChild(buildQuestionCard(q, `${topicIdx + 1}.${qNumber}`, false, openCardIds.has(q.id)));
+        });
+        frag.appendChild(list);
 
         const nav = document.createElement('div');
         nav.className = 'topic-footer-nav';
