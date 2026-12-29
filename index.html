@@ -1881,14 +1881,13 @@
 (() => {
   'use strict';
 
-  const STORAGE_KEY = 'tsql_final_calisma_v2';
+  const STORAGE_KEY = 'tsql_final_calisma_v3';
+  const LEGACY_STORAGE_KEY = 'tsql_final_calisma_v2';
+  const REPLACED_CARD_IDS = ['idx-k2', 'trg-o3', 'trn-k4'];
 
   const TYPO_HINTS = {
-    'clusetened': 'Yazım hatası: `CLUSTERED` olmalı!',
     'clusetered': 'Yazım hatası: `CLUSTERED` olmalı!',
     'clustred': 'Yazım hatası: `CLUSTERED` olmalı!',
-    'nonclusetened': 'Yazım hatası: `NONCLUSTERED` olmalı!',
-    'desk': 'Yazım hatası: `DESC` olmalı (descending).',
     'dec': 'Yazım hatası: Azalan sıralama `DESC` olarak yazılır.',
     'raiserrorr': 'Yazım hatası: `RAISERROR` (sonda tek r).',
     'raiseerror': 'Yazım hatası: `RAISERROR` (ortada tek e).',
@@ -2164,7 +2163,7 @@ END;`,
       id: 'idx',
       tab: '3. Index',
       title: '3. Index Mimarisi ve Bakım',
-      subtitle: 'Ders föyü + çıkmış kağıt → 4 Kolay · 4 Orta · 2 Zor boşluk doldurma',
+      subtitle: 'Ders föyü özeti → 4 Kolay · 4 Orta · 2 Zor boşluk doldurma',
       lesson: {
         lead: '<strong>Index</strong>, kalın bir kitabın arkasındaki fihrist gibidir. İndeks yoksa SQL Server tüm tabloyu baştan sona tarar (<code>Scan</code>); uygun indeks varsa doğrudan hedef satıra atlar (<code>Seek</code>).',
         sections: [
@@ -2185,15 +2184,16 @@ END;`,
           {
             title: 'Clustered Index (Kümelenmiş — Tablo Başına En Fazla 1)',
             text: '<p>Veriyi disk üzerinde <strong>fiziksel olarak sıralar</strong>; bu yüzden bir tabloda en fazla <strong>1 adet</strong> olabilir. <code>PRIMARY KEY</code> otomatik Clustered Index kurar, ama <strong><code>FOREIGN KEY</code> otomatik indeks almaz</strong>.</p>',
-            codeTitle: 'Örnek 1 · Önceki Sınav Kağıdı Kalıbı (Düzeltilmiş)',
-            code: `-- A) Fatura tablosu: MusteriNo artan, FaturaTarihi azalan kümelenmiş index
-CREATE CLUSTERED INDEX IX_Artan_Azalan
-ON Fatura (MusteriNo ASC, FaturaTarihi DESC);
+            codeTitle: 'Örnek 1 · PK Clustered Index & FK Non-Clustered Index',
+            code: `-- MusteriID (PK) üzerinde otomatik Clustered Index vardır -> Clustered Index Seek
+SELECT MusteriID, Ad, Soyad, Sehir
+FROM dbo.Musteriler
+WHERE MusteriID = 1;
 
--- B) Urun tablosu: UretimUlkesi kümelenmiş index
-CREATE CLUSTERED INDEX IX_UretimUlkesi
-ON Urun (UretimUlkesi);`,
-            warn: 'Çıkmış kağıt hataları: <code>clusetened</code> değil <strong><code>CLUSTERED</code></strong>, <code>Desk</code> değil <strong><code>DESC</code></strong> yazılır. İndeks adı ile tablo arasına <strong><code>ON</code></strong> koymayı ve tire yerine <strong><code>_</code></strong> kullanmayı unutma!'
+-- Foreign Key (KategoriID) otomatik indeks almaz; JOIN için elle eklenir:
+CREATE NONCLUSTERED INDEX IX_Urunler_KategoriID
+ON dbo.Urunler (KategoriID);`,
+            note: '<code>PRIMARY KEY</code> otomatik Clustered Index kurar ama <strong><code>FOREIGN KEY</code> otomatik indeks almaz</strong>. İndeks adı ile tablo adı arasına her zaman <strong><code>ON</code></strong> yazılır.'
           },
           {
             title: 'Non-Clustered ve Covering Index (INCLUDE)',
@@ -2244,9 +2244,9 @@ EXEC sp_helpindex 'dbo.Siparisler';`
           }
         ],
         traps: [
-          '<code>clusetened</code> → <strong><code>CLUSTERED</code></strong>, <code>Desk</code> → <strong><code>DESC</code></strong>.',
-          '<code>CREATE ... INDEX IX_Ad ON Tablo (...)</code> — <strong><code>ON</code></strong> kelimesini ve <code>DROP INDEX ... ON ...</code>\'daki <code>ON</code>\'u unutma.',
-          'Tire (<code>Artan-Azalan</code>) değil alt çizgi (<code>Artan_Azalan</code>) kullan.',
+          '<code>WHERE YEAR(Tarih) = 2026</code> yazmak indeksi öldürür; daima SARGable tarih aralığı (<code>&gt;=</code> / <code>&lt;</code>) kullan.',
+          '<code>CREATE ... INDEX IX_Ad ON Tablo (...)</code> ve <code>DROP INDEX ... ON ...</code> komutlarında <strong><code>ON</code></strong> kelimesini unutma.',
+          'Bileşik indekste (<em>En Sol Kolon Kuralı</em>) ilk kolon filtrede yoksa motor <code>Index Scan</code> yapar.',
           '<code>PRIMARY KEY</code> otomatik Clustered Index kurar, <code>FOREIGN KEY</code> kurmaz.'
         ],
         quickCheck: [
@@ -2266,9 +2266,9 @@ EXEC sp_helpindex 'dbo.Siparisler';`
         ['Listele / Sil', '<code>sp_helpindex \'T\'</code> / <code>DROP INDEX IX ON T;</code>']
       ],
       traps: [
-        '<code>clusetened</code> → <code>CLUSTERED</code>, <code>Desk</code> → <code>DESC</code>.',
+        '<code>YEAR(Tarih) = 2026</code> yerine SARGable aralık (<code>&gt;=</code> / <code>&lt;</code>) kullan.',
         'İndeks adı ile tablo arasına <code>ON</code> zorunludur.',
-        'Tire (<code>-</code>) değil alt çizgi (<code>_</code>) kullan.',
+        'En sol kolon filtrede yoksa bileşik indeks Seek yapamaz.',
         '<code>FOREIGN KEY</code> otomatik indeks almaz.'
       ]
     },
@@ -2276,7 +2276,7 @@ EXEC sp_helpindex 'dbo.Siparisler';`
       id: 'trg',
       tab: '4. Trigger',
       title: '4. DML Tetikleyicileri (Triggers)',
-      subtitle: 'Ders föyü + çıkmış kağıt → 4 Kolay · 4 Orta · 2 Zor boşluk doldurma',
+      subtitle: 'Ders föyü özeti → 4 Kolay · 4 Orta · 2 Zor boşluk doldurma',
       lesson: {
         lead: '<strong>DML Trigger (Tetikleyici)</strong>, <code>EXEC</code> ile çağrılamayan; tabloda <code>INSERT</code>, <code>UPDATE</code> veya <code>DELETE</code> olduğunda SQL Server tarafından otomatik devreye alınan özel saklı yordamdır.',
         sections: [
@@ -2324,28 +2324,30 @@ BEGIN
 END;`
           },
           {
-            title: 'Senaryo 2 · Kural Engelleme ve ROLLBACK (Çıkmış Soru Formatı)',
-            text: '<p>Trigger, kendisini tetikleyen ana sorguyla aynı transaction içindedir. Kural ihlali yakalandığında <code>RAISERROR</code> + <code>ROLLBACK TRANSACTION</code> tüm işlemi geri alır.</p>',
-            codeTitle: 'Örnek 2 · Fakülte Kuralı Trigger\'ı (Düzeltilmiş)',
-            code: `CREATE TRIGGER trigger_23
-ON Derslik
-FOR INSERT, UPDATE
+            title: 'Senaryo 2 · Stok Kontrolü, Stok Düşme ve ROLLBACK (AFTER INSERT)',
+            text: '<p>Trigger, kendisini tetikleyen ana sorguyla aynı transaction içindedir. Yetersiz stok yakalandığında <code>RAISERROR</code> + <code>ROLLBACK TRANSACTION</code> tüm işlemi geri alır.</p>',
+            codeTitle: 'Örnek 2 · Satış Sonrası Stok Düşme (03_VT_II_I_06_Triggers.pdf)',
+            code: `CREATE OR ALTER TRIGGER dbo.trg_SatisSonrasiStokDus
+ON dbo.SiparisDetay
+AFTER INSERT
 AS
 BEGIN
+    SET NOCOUNT ON;
     IF EXISTS (
         SELECT 1
-        FROM INSERTED I
-        JOIN ogretimUyesi GV
-            ON I.ogretimUyesiKodu = GV.ogretimUyesiKodu -- I. öneki şart!
-        JOIN Ders MH ON MH.DersKodu = I.DersKodu
-        WHERE MH.FakulteKodu <> GV.FakulteKodu
+        FROM dbo.Urunler u
+        INNER JOIN INSERTED i ON u.UrunID = i.UrunID
+        WHERE u.StokMiktari < i.Adet
     )
     BEGIN
-        RAISERROR(
-            'Yalnızca kendi fakültelerinde görev alabilirler!', 16, 1
-        );
+        RAISERROR(N'Yetersiz stok! Sipariş iptal edildi.', 16, 1);
         ROLLBACK TRANSACTION;
+        RETURN;
     END;
+
+    UPDATE u SET u.StokMiktari = u.StokMiktari - i.Adet
+    FROM dbo.Urunler u
+    INNER JOIN INSERTED i ON u.UrunID = i.UrunID;
 END;`,
             note: 'Toplu satış stok kontrolü trigger\'ında aynı üründen birden fazla satır gelebileceği için <code>INSERTED</code> tablosunda <strong><code>GROUP BY UrunID</code> + <code>SUM(Adet)</code></strong> ile toplam adet bulunur; yetersizse <code>IF @@ROWCOUNT &gt; 0</code> ile <code>ROLLBACK TRANSACTION</code> yapılır.'
           },
@@ -2374,7 +2376,7 @@ WHERE parent_id > 0;`
         traps: [
           '<code>UPDATED</code> adında sanal tablo <strong>yoktur</strong>; eski=<code>DELETED</code>, yeni=<code>INSERTED</code>.',
           'Çok tablolu <code>VIEW</code> üzerine sadece <strong><code>INSTEAD OF</code></strong> trigger tanımlanabilir.',
-          'Çıkmış kağıtta JOIN şartında <code>I.ogretimUyesiKodu</code> gibi alias öneki unutulmamalıdır.',
+          '<code>INSTEAD OF DELETE</code> testinden sonra diğer alıştırmalarda kayıt silebilmek için <code>DISABLE TRIGGER</code> veya <code>DROP TRIGGER</code> ile kapatmayı unutma.',
           'Tek satır varsayan <code>SELECT @id = UrunID FROM INSERTED</code> toplu işlemde veri kaybettirir.'
         ],
         quickCheck: [
@@ -2395,7 +2397,7 @@ WHERE parent_id > 0;`
       ],
       traps: [
         '<code>UPDATED</code> sanal tablosu yoktur.',
-        'JOIN içinde <code>I.ogretimUyesiKodu</code> gibi alias kullanmayı unutma.',
+        '<code>INSTEAD OF DELETE</code> sonrası test için trigger\'ı kapatmayı unutma.',
         'Toplu işlemde <code>GROUP BY</code> / <code>JOIN</code> (Set-Based) yaz.',
         'Soft-Delete için <code>INSTEAD OF DELETE</code> kullan.'
       ]
@@ -3051,25 +3053,28 @@ END;`,
       ]
     },
     {
-      id: 'idx-k2', topic: 'idx', diff: 'easy', diffLabel: 'Kolay · Çıkmış Format', isExam: true, mode: 'sql',
-      title: 'Kümelenmiş (Clustered) & Bileşik Index',
-      prompt: 'A) <code>Fatura</code> tablosunda <code>MusteriNo</code> artan ve <code>FaturaTarihi</code> azalan <strong>kümelenmiş</strong> index yazın.<br>B) <code>Urun</code> tablosunda <code>UretimUlkesi</code> için <strong>kümelenmiş</strong> index yazın. <em>(Yazıma dikkat!)</em>',
-      template: `-- A) Fatura: MusteriNo artan, FaturaTarihi azalan kümelenmiş index
-{{b1}} {{b2}} {{b3}} IX_Artan_Azalan
-{{b4}} Fatura (MusteriNo {{b5}}, FaturaTarihi {{b6}});
+      id: 'idx-k2', topic: 'idx', diff: 'easy', diffLabel: 'Kolay', mode: 'sql',
+      title: 'Clustered Index Seek ve Küçük Tablo İpucu (WITH INDEX)',
+      prompt: '<code>FinalTekrarDB</code> / <code>03_VT_II_I_05_Indexes.pdf</code> föyündeki PK Clustered Index ve küçük tabloda indeks zorlama ipucunu doldurun.',
+      template: `-- MusteriID (PK) üzerinde otomatik {{b1}} vardır -> {{b2}}
+SELECT MusteriID, Ad, Soyad, Sehir
+FROM dbo.Musteriler
+WHERE MusteriID = 1;
 
--- B) Urun: UretimUlkesi kümelenmiş index
-CREATE {{b7}} INDEX IX_UretimUlkesi
-{{b8}} Urun (UretimUlkesi);`,
+-- Soyad sütununa kümelenmemiş indeks kur:
+CREATE {{b3}} INDEX IX_Musteriler_Soyad
+{{b4}} dbo.Musteriler (Soyad);
+
+-- Küçük tabloda indeksi zorla test etmek için lab ipucu:
+SELECT MusteriID, Soyad
+FROM dbo.Musteriler {{b5}} (INDEX(IX_Musteriler_Soyad))
+WHERE Soyad = N'Kaya';`,
       blanks: [
-        { id: 'b1', answer: 'CREATE', accept: ['CREATE'], hint: 'İndeks oluşturma başlangıcı.', explain: 'İndeks oluşturma `CREATE` ile başlar.', width: 9 },
-        { id: 'b2', answer: 'CLUSTERED', accept: ['CLUSTERED'], hint: 'Kümelenmiş — yazılış: C-L-U-S-T-E-R-E-D!', explain: 'Önceki notta `clusetened` yazılmıştı; doğrusu `CLUSTERED` şeklindedir.', width: 12 },
-        { id: 'b3', answer: 'INDEX', accept: ['INDEX'], hint: 'Nesne türü.', explain: '`CREATE CLUSTERED INDEX ...` sözdizimi kullanılır.', width: 8 },
-        { id: 'b4', answer: 'ON', accept: ['ON'], hint: 'İndeks adı ile tablo adı arasına zorunlu kelime!', explain: 'İndeks adından sonra `ON TabloAdi` yazılması zorunludur.', width: 5 },
-        { id: 'b5', answer: 'ASC', accept: ['ASC'], hint: 'Artan (ascending) kısaltması.', explain: 'Artan sıralama `ASC` olarak yazılır.', width: 6 },
-        { id: 'b6', answer: 'DESC', accept: ['DESC'], hint: 'Azalan (descending) — "Desk" değil!', explain: 'Önceki notta `Desk` yazılmıştı; doğrusu `DESC` şeklindedir.', width: 7 },
-        { id: 'b7', answer: 'CLUSTERED', accept: ['CLUSTERED'], hint: 'Kümelenmiş anahtar kelimesi.', explain: 'Kümelenmiş = `CLUSTERED`, kümelenmemiş = `NONCLUSTERED`.', width: 12 },
-        { id: 'b8', answer: 'ON', accept: ['ON'], hint: 'Tablo adından önceki 2 harfli kelime.', explain: '`Urun` tablosundan önce `ON` kelimesi unutulmamalıdır.', width: 5 }
+        { id: 'b1', answer: 'Clustered Index', accept: ['Clustered Index', 'Clustered'], hint: 'PRIMARY KEY\'in otomatik oluşturduğu fiziksel indeks türü.', explain: 'Tablo oluşturulurken `PRIMARY KEY` tanımlandığında SQL Server otomatik `Clustered Index` kurar.', width: 18 },
+        { id: 'b2', answer: 'Clustered Index Seek', accept: ['Clustered Index Seek', 'Index Seek'], hint: 'Tek adımda nokta atışı erişim plan operatörü.', explain: 'PK üzerinden `WHERE MusteriID = 1` araması `Clustered Index Seek` ile tek adımda döner.', width: 23 },
+        { id: 'b3', answer: 'NONCLUSTERED', accept: ['NONCLUSTERED'], hint: 'Kümelenmemiş index anahtar kelimesi.', explain: 'Tablo başına tek Clustered Index olabileceğinden ikincil indeksler `NONCLUSTERED` tanımlanır.', width: 15 },
+        { id: 'b4', answer: 'ON', accept: ['ON'], hint: 'İndeks adı ile tablo adı arasına zorunlu kelime.', explain: 'İndeks adından sonra mutlaka `ON TabloAdi` yazılır.', width: 5 },
+        { id: 'b5', answer: 'WITH', accept: ['WITH'], hint: 'Tablo ipucu (Hint) başlatan anahtar kelime.', explain: 'Küçük tabloda indeksi gözlemlemek için geçici olarak `WITH (INDEX(...))` kullanılır.', width: 7 }
       ]
     },
     {
@@ -3400,37 +3405,40 @@ END;`,
       ]
     },
     {
-      id: 'trg-o3', topic: 'trg', diff: 'med', diffLabel: 'Orta · Çıkmış Format', isExam: true, mode: 'sql',
-      title: 'Fakülte Kuralı Trigger\'ı (Derslik / Öğretim Üyesi)',
-      prompt: 'Öğretim üyeleri yalnızca kendi sorumlu oldukları fakülteye ait derslerde görevlendirilebilir. Önceki sınavdaki kalıbı doldurun.',
-      template: `{{b1}} trigger_23
-{{b2}} Derslik
-{{b3}} {{b4}}
+      id: 'trg-o3', topic: 'trg', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Satış Sonrası Stok Kontrolü ve ROLLBACK — AFTER INSERT',
+      prompt: '<code>dbo.SiparisDetay</code> tablosuna kayıt eklendiğinde stoğu kontrol edip yetersizse işlemi geri alan, yeterliyse stok düşen trigger\'ı doldurun.',
+      template: `{{b1}} dbo.trg_SatisSonrasiStokDus
+{{b2}} dbo.SiparisDetay
+{{b3}}
 AS
 BEGIN
-    {{b5}} (
+    SET NOCOUNT ON;
+    {{b4}} (
         SELECT 1
-        FROM {{b6}} I
-        JOIN ogretimUyesi GV
-            ON I.ogretimUyesiKodu = GV.ogretimUyesiKodu
-        JOIN Ders MH ON MH.DersKodu = I.DersKodu
-        WHERE MH.FakulteKodu {{b7}} GV.FakulteKodu
+        FROM dbo.Urunler u
+        INNER JOIN {{b5}} i ON u.UrunID = i.UrunID
+        WHERE u.StokMiktari < i.Adet
     )
     BEGIN
-        {{b8}} ('Yalnızca kendi fakültelerinde görev alabilirler!', 16, 1);
-        {{b9}};
+        {{b6}}(N'Yetersiz stok! Sipariş iptal edildi.', 16, 1);
+        {{b7}};
+        RETURN;
     END;
+
+    {{b8}} u SET u.StokMiktari = u.StokMiktari - i.Adet
+    FROM dbo.Urunler u
+    INNER JOIN INSERTED i ON u.UrunID = i.UrunID;
 END;`,
       blanks: [
-        { id: 'b1', answer: 'CREATE TRIGGER', accept: ['CREATE TRIGGER', 'CREATE OR ALTER TRIGGER'], hint: 'Tetikleyici oluşturma başlığı.', explain: 'Trigger `CREATE TRIGGER` ile tanımlanır (tire değil alt çizgi: `trigger_23`).', width: 17 },
-        { id: 'b2', answer: 'ON', accept: ['ON'], hint: 'Bağlı tablodan önceki kelime.', explain: 'Tetikleyicinin izlediği tablo `ON Derslik` ile belirtilir.', width: 5 },
-        { id: 'b3', answer: 'FOR', accept: ['FOR', 'AFTER'], hint: 'İşlemden sonra (`FOR` veya `AFTER`).', explain: 'T-SQL\'de `FOR` ve `AFTER` eş anlamlıdır.', width: 7 },
-        { id: 'b4', answer: 'INSERT, UPDATE', accept: ['INSERT, UPDATE', 'INSERT,UPDATE', 'UPDATE, INSERT', 'UPDATE,INSERT'], hint: 'Hem ekleme hem güncelleme olayı.', explain: 'Görevlendirme ekleme ve değiştirme birlikte yakalanmalıdır.', width: 17 },
-        { id: 'b5', answer: 'IF EXISTS', accept: ['IF EXISTS'], hint: 'Kuralı bozan satır var mı?', explain: 'Alt sorgu satır döndürürse `IF EXISTS` bloğu hatayla işlemi iptal eder.', width: 12 },
-        { id: 'b6', answer: 'INSERTED', accept: ['INSERTED'], hint: 'Yeni eklenen/güncellenen satırların tablosu.', explain: 'INSERT ve UPDATE sonrası yeni satırlar `INSERTED` tablosundadır.', width: 11 },
-        { id: 'b7', answer: '<>', accept: ['<>', '!='], hint: 'Fakülte kodları eşit değil mi?', explain: 'Farklı fakülte kontrolü `<>` (veya `!=`) ile yapılır.', width: 5 },
-        { id: 'b8', answer: 'RAISERROR', accept: ['RAISERROR'], hint: 'Mesaj, 16, 1 alan hata komutu.', explain: '`RAISERROR(\'...\', 16, 1)` hata mesajını üretir.', width: 12 },
-        { id: 'b9', answer: 'ROLLBACK TRANSACTION', accept: ['ROLLBACK TRANSACTION', 'ROLLBACK TRAN', 'ROLLBACK'], hint: 'Tüm işlemi geri alır.', explain: '`ROLLBACK TRANSACTION;` ana INSERT/UPDATE dahil her şeyi iptal eder.', width: 22 }
+        { id: 'b1', answer: 'CREATE OR ALTER TRIGGER', accept: ['CREATE OR ALTER TRIGGER', 'CREATE TRIGGER'], hint: 'Tetikleyici oluşturma/güncelleme başlığı.', explain: 'Trigger `CREATE OR ALTER TRIGGER` (veya `CREATE TRIGGER`) ile tanımlanır.', width: 25 },
+        { id: 'b2', answer: 'ON', accept: ['ON'], hint: 'Bağlı tablodan önce zorunlu kelime.', explain: 'Tetikleyicinin izlediği tablo `ON dbo.SiparisDetay` ile belirtilir.', width: 5 },
+        { id: 'b3', answer: 'AFTER INSERT', accept: ['AFTER INSERT', 'FOR INSERT'], hint: 'Satış satırı eklendikten sonra çalışır.', explain: 'Ekleme sonrası stok kontrolü için `AFTER INSERT` (veya `FOR INSERT`) kullanılır.', width: 15 },
+        { id: 'b4', answer: 'IF EXISTS', accept: ['IF EXISTS'], hint: 'Yetersiz stoklu satır var mı kontrolü.', explain: 'Alt sorgu en az bir satır döndürürse `IF EXISTS` bloğu işlemi iptal eder.', width: 12 },
+        { id: 'b5', answer: 'INSERTED', accept: ['INSERTED'], hint: 'Yeni eklenen sipariş satırlarının RAM tablosu.', explain: 'INSERT sonrasında eklenen kayıtlar `INSERTED` tablosundadır.', width: 11 },
+        { id: 'b6', answer: 'RAISERROR', accept: ['RAISERROR'], hint: 'Mesaj, 16, 1 alan hata komutu.', explain: '`RAISERROR(N\'...\', 16, 1)` kullanıcıya hata mesajı gönderir.', width: 12 },
+        { id: 'b7', answer: 'ROLLBACK TRANSACTION', accept: ['ROLLBACK TRANSACTION', 'ROLLBACK TRAN', 'ROLLBACK'], hint: 'Tüm sipariş işlemini geri alır.', explain: '`ROLLBACK TRANSACTION;` ana INSERT dahil tüm işlemi geri alır.', width: 22 },
+        { id: 'b8', answer: 'UPDATE', accept: ['UPDATE'], hint: 'Stok yeterliyse adedi stoktan düşen DML komutu.', explain: 'Stok düşümü `UPDATE u SET u.StokMiktari = ...` ile yapılır.', width: 9 }
       ]
     },
     {
@@ -3594,22 +3602,27 @@ END CATCH;`,
       ]
     },
     {
-      id: 'trn-k4', topic: 'trn', diff: 'easy', diffLabel: 'Kolay · Çıkmış Format', isExam: true, mode: 'sql',
-      title: 'Consistency & CHECK Kısıtlaması (Cinsiyet Kuralı)',
-      prompt: 'ACID\'deki Consistency ilkesini koruyan ve önceki sınav kağıdında çıkan <code>CHECK</code> kısıtını tamamlayın.',
-      template: `-- Cinsiyet yalnızca 'Erkek' veya 'Kadın' değerlerini alabilir
-{{b1}} ogrenci
-{{b2}} cinsiyet_ogrenci_check
-{{b3}} (cinsiyet {{b4}} ('Erkek', 'Kadın'));
+      id: 'trn-k4', topic: 'trn', diff: 'easy', diffLabel: 'Kolay', mode: 'sql',
+      title: 'FinalTekrarDB Toplu Veri Yükleme (Tek Transaction)',
+      prompt: '<code>FinalTekrarDB_Kurulum_ve_Veri.sql</code> dosyasındaki 10.000 siparişi hızlandırmak için tek transaction içinde çalışan bloğu doldurun.',
+      template: `-- 10.000 siparişi hızlandırmak için tek Transaction içinde çalıştır:
+{{b1}};
+WHILE @i <= 10000
+BEGIN
+    INSERT INTO dbo.Siparisler (MusteriID, KargoUcreti)
+    VALUES (((@i % 6) + 1), 49.90);
 
-ALTER TABLE ogretimUyesi
-ADD CONSTRAINT cinsiyet_ogretimuyesi_check
-CHECK (cinsiyet IN ('Erkek', 'Kadın'));`,
+    SET @SonSiparisID = {{b2}};
+
+    INSERT INTO dbo.SiparisDetay (SiparisID, UrunID, Adet, BirimFiyat)
+    VALUES (@SonSiparisID, 1, 1, 45000.00);
+    SET @i = @i + 1;
+END;
+{{b3}}; -- Tüm eklemeleri tek seferde kalıcı yap`,
       blanks: [
-        { id: 'b1', answer: 'ALTER TABLE', accept: ['ALTER TABLE'], hint: 'Mevcut tablo yapısını değiştiren DDL komutu.', explain: 'Tabloya sonradan kısıt eklemek için `ALTER TABLE` kullanılır.', width: 14 },
-        { id: 'b2', answer: 'ADD CONSTRAINT', accept: ['ADD CONSTRAINT'], hint: 'İsimli kısıtlama ekleyen 2 kelime.', explain: 'Yönetilebilir kısıt adı `ADD CONSTRAINT` ile verilir.', width: 17 },
-        { id: 'b3', answer: 'CHECK', accept: ['CHECK'], hint: 'Koşullu değer doğrulama kısıtı.', explain: 'İzin verilen değerler `CHECK (...)` kısıtıyla garanti edilir.', width: 8 },
-        { id: 'b4', answer: 'IN', accept: ['IN'], hint: 'Değerin liste içinde olup olmadığını kontrol eder.', explain: 'Sabit izinli liste `IN (\'Erkek\', \'Kadın\')` ile yazılır (`ekek` hatasına dikkat!).', width: 5 }
+        { id: 'b1', answer: 'BEGIN TRANSACTION', accept: ['BEGIN TRANSACTION', 'BEGIN TRAN'], hint: 'Toplu INSERT\'i tek transaction\'a alan başlangıç komutu.', explain: 'Her satırda ayrı disk yazımı yapmamak için döngü `BEGIN TRANSACTION` ile sarılır.', width: 20 },
+        { id: 'b2', answer: 'SCOPE_IDENTITY()', accept: ['SCOPE_IDENTITY()'], hint: 'Eklenen son SiparisID değerini alan fonksiyon.', explain: 'Yeni oluşan siparişin kimliği `SCOPE_IDENTITY()` ile alınır.', width: 19 },
+        { id: 'b3', answer: 'COMMIT TRANSACTION', accept: ['COMMIT TRANSACTION', 'COMMIT TRAN', 'COMMIT'], hint: 'Döngü bitince tüm kayıtları onaylar.', explain: 'Döngü sorunsuz bittiğinde `COMMIT TRANSACTION;` tüm kayıtları tek seferde diske yazar.', width: 21 }
       ]
     },
     {
@@ -3817,16 +3830,35 @@ END;`,
     };
   }
 
+  function filterReplacedCardEntries(obj) {
+    const out = {};
+    if (!obj || typeof obj !== 'object') return out;
+    for (const [k, v] of Object.entries(obj)) {
+      if (REPLACED_CARD_IDS.some(id => k.startsWith(id + '::'))) continue;
+      out[k] = v;
+    }
+    return out;
+  }
+
   function loadState() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      let raw = localStorage.getItem(STORAGE_KEY);
+      let migrated = false;
+      if (!raw) {
+        raw = localStorage.getItem(LEGACY_STORAGE_KEY);
+        migrated = Boolean(raw);
+      }
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== 'object') return defaultState();
       const base = defaultState();
-      return {
-        values: (parsed.values && typeof parsed.values === 'object') ? parsed.values : {},
-        status: (parsed.status && typeof parsed.status === 'object') ? parsed.status : {},
+      const loaded = {
+        values: migrated
+          ? filterReplacedCardEntries(parsed.values)
+          : ((parsed.values && typeof parsed.values === 'object') ? parsed.values : {}),
+        status: migrated
+          ? filterReplacedCardEntries(parsed.status)
+          : ((parsed.status && typeof parsed.status === 'object') ? parsed.status : {}),
         readLessons: (parsed.readLessons && typeof parsed.readLessons === 'object') ? parsed.readLessons : {},
         topicSubView: (parsed.topicSubView && typeof parsed.topicSubView === 'object') ? parsed.topicSubView : {},
         topicDiff: (parsed.topicDiff && typeof parsed.topicDiff === 'object') ? parsed.topicDiff : {},
@@ -3837,6 +3869,8 @@ END;`,
         mixDiff: ['all', 'easy', 'med', 'hard'].includes(parsed.mixDiff) ? parsed.mixDiff : 'all',
         activeTab: (parsed.activeTab === 'mix' || TOPIC_MAP[parsed.activeTab]) ? parsed.activeTab : 'sp'
       };
+      if (migrated) localStorage.setItem(STORAGE_KEY, JSON.stringify(loaded));
+      return loaded;
     } catch (err) {
       console.warn('localStorage okunamadı, varsayılan durum kullanılıyor:', err);
       return defaultState();
@@ -4836,7 +4870,6 @@ END;`,
 
     const diffBadge = document.createElement('span');
     diffBadge.className = 'badge ' + (
-      q.isExam ? 'badge-exam' :
       q.diff === 'easy' ? 'badge-easy' :
       q.diff === 'med' ? 'badge-med' : 'badge-hard'
     );
