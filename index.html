@@ -1,0 +1,4515 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>T-SQL Final — Konu Anlatımı &amp; Boşluk Doldurma</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --bg-elev: #111c33;
+    --surface: #1e293b;
+    --surface-2: #263449;
+    --border: #334155;
+    --border-bright: #475569;
+    --text: #e2e8f0;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+    --accent: #38bdf8;
+    --accent-dim: rgba(56, 189, 248, 0.14);
+    --ok: #22c55e;
+    --ok-bg: rgba(34, 197, 94, 0.14);
+    --bad: #ef4444;
+    --bad-bg: rgba(239, 68, 68, 0.15);
+    --warn: #f59e0b;
+    --warn-bg: rgba(245, 158, 11, 0.14);
+    --code-bg: #0b1120;
+    --code-comment: #768eb0;
+    --code-kw: #7dd3fc;
+    --radius: 10px;
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    scrollbar-width: thin;
+    scrollbar-color: #334155 transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: #334155;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: #475569;
+    background-clip: padding-box;
+  }
+
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* Header */
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(15, 23, 42, 0.95);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header-inner {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 13px 20px 9px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    justify-content: space-between;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: var(--accent-dim);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-size: 1.08rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .header-stats {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 230px;
+  }
+
+  .progress-bar {
+    flex: 1;
+    height: 8px;
+    background: var(--surface);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--ok));
+    transition: width 0.25s ease;
+  }
+
+  .progress-text {
+    font-family: var(--font-mono);
+    font-size: 0.79rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .progress-text strong {
+    color: var(--text);
+  }
+
+  /* Navigation Tabs */
+  .tabs-bar {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 0 20px;
+    display: flex;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .tabs-bar::-webkit-scrollbar {
+    height: 0;
+  }
+
+  .tab-btn {
+    appearance: none;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--text-muted);
+    font-family: var(--font-sans);
+    font-size: 0.83rem;
+    font-weight: 600;
+    padding: 9px 10px 10px;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    border-radius: 6px 6px 0 0;
+  }
+
+  .tab-btn:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .tab-btn[aria-selected="true"] {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: rgba(56, 189, 248, 0.06);
+  }
+
+  .tab-pill {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+
+  .tab-btn[aria-selected="true"] .tab-pill {
+    background: var(--accent-dim);
+    color: var(--accent);
+    border-color: rgba(56, 189, 248, 0.35);
+  }
+
+  .tab-pill.done {
+    background: var(--ok-bg);
+    color: var(--ok);
+    border-color: rgba(34, 197, 94, 0.4);
+  }
+
+  /* Main */
+  main {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 20px 20px 68px;
+  }
+
+  .topic-intro {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .topic-intro h2 {
+    margin: 0;
+    font-size: 1.32rem;
+    letter-spacing: -0.01em;
+  }
+
+  .topic-meta {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  /* Segmented Sub-Nav (Konu Anlatımı / Testler) */
+  .subnav-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    padding: 5px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+  }
+
+  .subnav-btn {
+    appearance: none;
+    flex: 1;
+    min-width: 210px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-sans);
+    font-size: 0.89rem;
+    font-weight: 600;
+    padding: 9px 14px;
+    border-radius: 7px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .subnav-btn:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .subnav-btn.active {
+    background: var(--surface-2);
+    border-color: rgba(56, 189, 248, 0.55);
+    color: #f8fafc;
+    font-weight: 700;
+  }
+
+  .sub-badge {
+    font-family: var(--font-mono);
+    font-size: 0.71rem;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+
+  .sub-badge.read {
+    background: var(--ok-bg);
+    border-color: rgba(34, 197, 94, 0.45);
+    color: var(--ok);
+  }
+
+  /* Clean PDF-style progressive study sheet (Konu Anlatımı) */
+  .lesson-sheet {
+    max-width: 860px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .foy-lead {
+    padding: 16px 20px;
+    background: rgba(30, 41, 59, 0.55);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    font-size: 0.98rem;
+    line-height: 1.72;
+    color: #e2e8f0;
+  }
+
+  .foy-lead code {
+    font-family: var(--font-mono);
+    background: #0d1117;
+    color: #7dd3fc;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.86rem;
+  }
+
+  .foy-section {
+    background: var(--surface);
+    border: 1px solid rgba(51, 65, 85, 0.85);
+    border-radius: 10px;
+    padding: 20px 22px;
+  }
+
+  .foy-head {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin: 0 0 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(51, 65, 85, 0.7);
+  }
+
+  .foy-num {
+    flex: 0 0 auto;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--accent-dim);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .foy-head h3 {
+    margin: 0;
+    font-size: 1.04rem;
+    font-weight: 700;
+    color: #f8fafc;
+  }
+
+  .foy-body {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    font-size: 0.95rem;
+    line-height: 1.72;
+    color: #dbe4f0;
+  }
+
+  .foy-body p {
+    margin: 0;
+  }
+
+  .foy-body ul {
+    margin: 0;
+    padding-left: 20px;
+  }
+
+  .foy-body li {
+    margin-bottom: 5px;
+  }
+
+  .foy-body code,
+  .foy-table code,
+  .foy-note code,
+  .foy-warn code {
+    font-family: var(--font-mono);
+    background: #0d1117;
+    color: #7dd3fc;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.84rem;
+  }
+
+  .foy-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+
+  .foy-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    line-height: 1.55;
+  }
+
+  .foy-table th,
+  .foy-table td {
+    text-align: left;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  .foy-table th {
+    background: rgba(15, 23, 42, 0.55);
+    color: var(--text-muted);
+    font-size: 0.77rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-weight: 700;
+  }
+
+  .foy-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .foy-note {
+    padding: 10px 14px;
+    border-left: 3px solid var(--accent);
+    background: rgba(56, 189, 248, 0.08);
+    border-radius: 0 7px 7px 0;
+    font-size: 0.89rem;
+    color: #e0f2fe;
+  }
+
+  .foy-warn {
+    padding: 10px 14px;
+    border-left: 3px solid var(--warn);
+    background: rgba(245, 158, 11, 0.09);
+    border-radius: 0 7px 7px 0;
+    font-size: 0.89rem;
+    color: #fef3c7;
+  }
+
+  .foy-warn code {
+    color: #fde68a;
+  }
+
+  .foy-summary {
+    background: var(--bg-elev);
+    border: 1px solid var(--border-bright);
+    border-radius: 10px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .foy-summary h3 {
+    margin: 0;
+    font-size: 1rem;
+    color: #f8fafc;
+  }
+
+  /* Legacy cheat-table styling kept for Tests Kopya Kartı */
+  .lesson-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .lesson-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .lesson-card-head {
+    padding: 12px 16px;
+    background: rgba(15, 23, 42, 0.38);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .lesson-step {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 5px;
+    background: var(--accent-dim);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: var(--accent);
+    letter-spacing: 0.03em;
+  }
+
+  .lesson-card-head h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .lesson-card-body {
+    padding: 15px 18px;
+    font-size: 0.93rem;
+  }
+
+  .lesson-card-body p {
+    margin: 0 0 10px;
+  }
+
+  .lesson-card-body p:last-child {
+    margin-bottom: 0;
+  }
+
+  .lesson-card-body ul {
+    margin: 6px 0 0;
+    padding-left: 20px;
+  }
+
+  .lesson-card-body li {
+    margin-bottom: 6px;
+  }
+
+  .lesson-card-body code,
+  .cheat-table code {
+    font-family: var(--font-mono);
+    background: var(--code-bg);
+    color: var(--code-kw);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.83rem;
+  }
+
+  .analogy-box {
+    background: var(--accent-dim);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    border-left: 3px solid var(--accent);
+    border-radius: 7px;
+    padding: 11px 14px;
+    margin-bottom: 12px;
+    font-size: 0.92rem;
+    color: #e0f2fe;
+  }
+
+  .lesson-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+  }
+
+  .lesson-table th,
+  .lesson-table td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  .lesson-table th {
+    color: var(--text-muted);
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-weight: 700;
+    background: rgba(15, 23, 42, 0.3);
+  }
+
+  .lesson-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .lesson-sql {
+    margin: 0;
+    padding: 12px 0;
+    background: #0d1117;
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    line-height: 1.65;
+    color: #d4d4d4;
+    overflow-x: auto;
+    white-space: pre;
+    tab-size: 4;
+  }
+
+  /* SSMS / VS Code dark editor shell for Konu Anlatımı SQL examples */
+  .code-shell {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .code-shell-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 12px;
+    background: #161b22;
+    border-bottom: 1px solid #30363d;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: #8b949e;
+  }
+
+  .code-shell-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .code-shell-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #569cd6;
+    display: inline-block;
+  }
+
+  .copy-btn {
+    appearance: none;
+    background: #21262d;
+    color: #c9d1d9;
+    border: 1px solid #30363d;
+    border-radius: 5px;
+    padding: 3px 9px;
+    font-family: var(--font-sans);
+    font-size: 0.73rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .copy-btn:hover {
+    background: #30363d;
+    border-color: #8b949e;
+    color: #f0f6fc;
+  }
+
+  .copy-btn.copied {
+    background: rgba(34, 197, 94, 0.18);
+    border-color: rgba(34, 197, 94, 0.5);
+    color: #86efac;
+  }
+
+  .sql-line {
+    display: flex;
+    padding: 0 14px 0 0;
+    min-height: 1.65em;
+  }
+
+  .sql-line:hover {
+    background: rgba(56, 189, 248, 0.05);
+  }
+
+  .sql-ln {
+    flex: 0 0 3.2em;
+    padding: 0 10px 0 6px;
+    text-align: right;
+    color: #484f58;
+    user-select: none;
+    -webkit-user-select: none;
+    border-right: 1px solid #21262d;
+    margin-right: 12px;
+  }
+
+  .sql-code {
+    flex: 1;
+    white-space: pre;
+  }
+
+  /* T-SQL Syntax Highlighting (VS Code / SSMS Dark+) */
+  .tok-kw { color: #569cd6; font-weight: 600; }
+  .tok-type { color: #4ec9b0; }
+  .tok-fn { color: #dcdcaa; }
+  .tok-sys { color: #c586c0; font-weight: 600; }
+  .tok-var { color: #9cdcfe; }
+  .tok-str { color: #ce9178; }
+  .tok-num { color: #b5cea8; }
+  .tok-cmt { color: #6a9955; font-style: italic; }
+
+  .trap-list {
+    background: var(--warn-bg);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+  }
+
+  .trap-list h4 {
+    margin: 0 0 8px;
+    font-size: 0.82rem;
+    color: var(--warn);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .trap-list ul {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 0.89rem;
+  }
+
+  .trap-list li {
+    margin-bottom: 5px;
+  }
+
+  .trap-list code {
+    background: rgba(15, 23, 42, 0.7);
+    color: #fde68a;
+  }
+
+  .quick-check {
+    background: var(--bg-elev);
+    border: 1px solid var(--border-bright);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+
+  .quick-check-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--ok);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 8px;
+  }
+
+  .quick-q {
+    border-top: 1px solid var(--border);
+    padding: 8px 0;
+  }
+
+  .quick-q:first-of-type {
+    border-top: none;
+    padding-top: 0;
+  }
+
+  .quick-q summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.89rem;
+    color: var(--text);
+    padding: 2px 0;
+  }
+
+  .quick-q p {
+    margin: 6px 0 2px;
+    padding: 8px 10px;
+    background: rgba(34, 197, 94, 0.09);
+    border-left: 2px solid var(--ok);
+    border-radius: 4px;
+    font-size: 0.86rem;
+    color: #d1fae5;
+  }
+
+  .lesson-cta {
+    margin-top: 20px;
+    padding: 18px 20px;
+    background: linear-gradient(135deg, rgba(2, 132, 199, 0.16), rgba(34, 197, 94, 0.1));
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: var(--radius);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .lesson-cta strong {
+    display: block;
+    font-size: 1rem;
+    margin-bottom: 2px;
+  }
+
+  .lesson-cta span {
+    font-size: 0.86rem;
+    color: var(--text-muted);
+  }
+
+  /* Difficulty section headers inside Tests view */
+  .diff-group-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 22px 0 10px;
+    padding: 7px 12px;
+    border-radius: 7px;
+    border-left: 4px solid var(--border-bright);
+    background: rgba(15, 23, 42, 0.5);
+  }
+
+  .diff-group-header:first-child {
+    margin-top: 6px;
+  }
+
+  .diff-group-header h3 {
+    margin: 0;
+    font-size: 0.94rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .diff-group-header.easy {
+    border-left-color: var(--ok);
+  }
+  .diff-group-header.easy h3 {
+    color: #86efac;
+  }
+
+  .diff-group-header.med {
+    border-left-color: var(--warn);
+  }
+  .diff-group-header.med h3 {
+    color: #fde68a;
+  }
+
+  .diff-group-header.hard {
+    border-left-color: var(--bad);
+  }
+  .diff-group-header.hard h3 {
+    color: #fca5a5;
+  }
+
+  .diff-group-count {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .shortcut-bar {
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  kbd {
+    font-family: var(--font-mono);
+    font-size: 0.73rem;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border-bright);
+    color: var(--text);
+  }
+
+  /* Cheat sheet details */
+  .cheat-sheet {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius);
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+
+  .cheat-sheet summary {
+    cursor: pointer;
+    padding: 11px 16px;
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: var(--accent);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    user-select: none;
+  }
+
+  .cheat-sheet summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .cheat-sheet summary::after {
+    content: "Aç ▾";
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .cheat-sheet[open] summary::after {
+    content: "Kapat ▴";
+  }
+
+  .cheat-sheet[open] summary {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .cheat-body {
+    padding: 14px 16px 16px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+    font-size: 0.87rem;
+  }
+
+  .cheat-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.83rem;
+  }
+
+  .cheat-table th,
+  .cheat-table td {
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  .cheat-table th {
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .trap-box {
+    background: var(--warn-bg);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.84rem;
+  }
+
+  .trap-box h4 {
+    margin: 0 0 6px;
+    font-size: 0.8rem;
+    color: var(--warn);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .trap-box ul {
+    margin: 0;
+    padding-left: 18px;
+  }
+
+  .trap-box li {
+    margin-bottom: 4px;
+  }
+
+  .trap-box code {
+    font-family: var(--font-mono);
+    background: rgba(15, 23, 42, 0.65);
+    padding: 1px 4px;
+    border-radius: 4px;
+    color: #fde68a;
+    font-size: 0.8rem;
+  }
+
+  /* Mix toolbar */
+  .mix-toolbar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .mix-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .filter-select {
+    appearance: auto;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border-bright);
+    border-radius: 7px;
+    padding: 6px 10px;
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .toggle-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    user-select: none;
+    color: var(--text);
+  }
+
+  .toggle-label input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  /* Question cards */
+  .cards-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .q-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: border-color 0.2s ease;
+  }
+
+  .q-card.all-correct {
+    border-color: rgba(34, 197, 94, 0.55);
+  }
+
+  .q-head {
+    padding: 11px 16px;
+    background: rgba(15, 23, 42, 0.35);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .q-title-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .q-num {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 2px 7px;
+    border-radius: 5px;
+  }
+
+  .q-title {
+    margin: 0;
+    font-size: 0.96rem;
+    font-weight: 700;
+  }
+
+  .badge {
+    font-size: 0.69rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    border: 1px solid transparent;
+  }
+
+  .badge-easy {
+    color: #4ade80;
+    background: rgba(34, 197, 94, 0.12);
+    border-color: rgba(34, 197, 94, 0.3);
+  }
+
+  .badge-med {
+    color: #fbbf24;
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.3);
+  }
+
+  .badge-hard {
+    color: #f87171;
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.3);
+  }
+
+  .badge-exam {
+    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.14);
+    border-color: rgba(56, 189, 248, 0.4);
+  }
+
+  .badge-topic {
+    color: var(--text-muted);
+    background: var(--bg);
+    border-color: var(--border);
+  }
+
+  .q-score {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .q-score.perfect {
+    color: var(--ok);
+    font-weight: 700;
+  }
+
+  .q-prompt {
+    padding: 12px 16px 0;
+    margin: 0;
+    font-size: 0.91rem;
+    color: var(--text);
+  }
+
+  .q-prompt code {
+    font-family: var(--font-mono);
+    background: var(--code-bg);
+    color: var(--code-kw);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.84rem;
+  }
+
+  .q-body {
+    padding: 12px 16px 14px;
+  }
+
+  .sql-block {
+    margin: 0;
+    padding: 10px 0;
+    background: #0d1117;
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    line-height: 2.05;
+    color: #d4d4d4;
+    overflow-x: auto;
+    white-space: pre;
+    tab-size: 4;
+  }
+
+  .sql-line.test-line {
+    min-height: 2.05em;
+    align-items: center;
+  }
+
+  .sql-line.test-line .sql-ln {
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  .sql-block-shell .code-shell-head {
+    padding: 6px 12px;
+  }
+
+  .prose-block code {
+    font-family: var(--font-mono);
+    background: #0d1117;
+    color: #d4d4d4;
+    border: 1px solid #21262d;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.83rem;
+  }
+
+  .prose-block {
+    margin: 0;
+    padding: 14px 16px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.92rem;
+    line-height: 2.05;
+  }
+
+  .prose-block ol,
+  .prose-block ul {
+    margin: 0;
+    padding-left: 20px;
+  }
+
+  .prose-block li {
+    margin-bottom: 6px;
+  }
+
+  .prose-block code {
+    font-family: var(--font-mono);
+    background: var(--code-bg);
+    color: var(--code-kw);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.84rem;
+  }
+
+  .blank-input {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #f8fafc;
+    background: #172033;
+    border: 1px solid var(--border-bright);
+    border-bottom: 2px solid var(--accent);
+    border-radius: 5px;
+    padding: 2px 7px;
+    margin: 0 2px;
+    vertical-align: baseline;
+    min-width: 5.5ch;
+    max-width: 100%;
+    transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .blank-input::placeholder {
+    color: var(--text-dim);
+    font-weight: 400;
+  }
+
+  .blank-input:focus {
+    outline: none;
+    background: #1e2d47;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+  }
+
+  .blank-input.is-correct {
+    background: var(--ok-bg);
+    border-color: var(--ok);
+    border-bottom-color: var(--ok);
+    color: #86efac;
+  }
+
+  .blank-input.is-wrong {
+    background: var(--bad-bg);
+    border-color: var(--bad);
+    border-bottom-color: var(--bad);
+    color: #fca5a5;
+  }
+
+  .blank-input.is-revealed {
+    background: var(--warn-bg);
+    border-color: var(--warn);
+    border-bottom-color: var(--warn);
+    color: #fde68a;
+  }
+
+  .q-actions {
+    padding: 10px 16px 13px;
+    border-top: 1px solid rgba(51, 65, 85, 0.65);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn {
+    appearance: none;
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 7px 12px;
+    border-radius: 7px;
+    border: 1px solid var(--border-bright);
+    background: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
+  }
+
+  .btn:hover {
+    background: #31425d;
+    border-color: #64748b;
+  }
+
+  .btn:active {
+    transform: translateY(1px);
+  }
+
+  .btn-primary {
+    background: #0284c7;
+    border-color: #0ea5e9;
+    color: #f8fafc;
+  }
+
+  .btn-primary:hover {
+    background: #0369a1;
+    border-color: #38bdf8;
+  }
+
+  .btn-lg {
+    padding: 10px 18px;
+    font-size: 0.92rem;
+    font-weight: 700;
+  }
+
+  .btn-danger {
+    background: transparent;
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #fca5a5;
+  }
+
+  .btn-danger:hover {
+    background: var(--bad-bg);
+    border-color: var(--bad);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--text-muted);
+  }
+
+  .btn-ghost:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .q-hint-box {
+    margin: 0 16px 12px;
+    padding: 10px 12px;
+    border-radius: 7px;
+    background: var(--accent-dim);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    font-size: 0.83rem;
+    color: #bae6fd;
+  }
+
+  .q-hint-box ul,
+  .q-feedback ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+  }
+
+  .q-hint-box li,
+  .q-feedback li {
+    margin-bottom: 4px;
+  }
+
+  .q-feedback {
+    margin: 0 16px 14px;
+    padding: 10px 12px;
+    border-radius: 7px;
+    font-size: 0.83rem;
+    border: 1px solid var(--border);
+    background: var(--bg-elev);
+  }
+
+  .q-feedback.ok {
+    background: var(--ok-bg);
+    border-color: rgba(34, 197, 94, 0.4);
+    color: #bbf7d0;
+  }
+
+  .q-feedback.has-err {
+    background: var(--bad-bg);
+    border-color: rgba(239, 68, 68, 0.35);
+    color: #fecaca;
+  }
+
+  .q-feedback.revealed {
+    background: var(--warn-bg);
+    border-color: rgba(245, 158, 11, 0.38);
+    color: #fef08a;
+  }
+
+  .q-feedback code {
+    font-family: var(--font-mono);
+    background: rgba(15, 23, 42, 0.7);
+    color: #e2e8f0;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+  }
+
+  .typo-tag {
+    display: inline-block;
+    font-weight: 700;
+    color: #fde68a;
+    background: rgba(245, 158, 11, 0.22);
+    border: 1px solid rgba(245, 158, 11, 0.4);
+    padding: 0 5px;
+    border-radius: 4px;
+    margin-right: 4px;
+    font-size: 0.75rem;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 36px 20px;
+    background: var(--surface);
+    border: 1px dashed var(--border-bright);
+    border-radius: var(--radius);
+    color: var(--text-muted);
+  }
+
+  .empty-state h3 {
+    margin: 0 0 8px;
+    color: var(--ok);
+  }
+
+  .topic-footer-nav {
+    margin-top: 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(2, 6, 23, 0.75);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal-panel {
+    width: 100%;
+    max-width: 420px;
+    background: var(--surface);
+    border: 1px solid var(--border-bright);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  }
+
+  .modal-panel h3 {
+    margin: 0 0 8px;
+    font-size: 1.05rem;
+  }
+
+  .modal-panel p {
+    margin: 0 0 18px;
+    font-size: 0.89rem;
+    color: var(--text-muted);
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  /* Floating scroll-to-top button for mobile navigation */
+  .scroll-top-btn {
+    position: fixed;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    z-index: 40;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    background: rgba(15, 23, 42, 0.92);
+    backdrop-filter: blur(6px);
+    color: var(--accent);
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px);
+    transition: opacity 0.2s ease, transform 0.2s ease, background 0.15s ease;
+  }
+
+  .scroll-top-btn.visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+
+  .scroll-top-btn:hover {
+    background: rgba(30, 41, 59, 0.98);
+  }
+
+  @media (max-width: 720px) {
+    .site-header {
+      position: static;
+    }
+    .header-inner {
+      padding: 10px 14px 8px;
+      gap: 10px;
+    }
+    .brand h1 {
+      font-size: 0.98rem;
+    }
+    .header-stats {
+      width: 100%;
+      justify-content: space-between;
+    }
+    .progress-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+    .tabs-bar {
+      padding: 0 10px 4px;
+      gap: 4px;
+      scroll-snap-type: x proximity;
+      -webkit-overflow-scrolling: touch;
+    }
+    .tab-btn {
+      min-height: 42px;
+      padding: 9px 11px;
+      scroll-snap-align: start;
+    }
+    .subnav-bar {
+      flex-direction: column;
+      gap: 6px;
+    }
+    .subnav-btn {
+      min-width: 0;
+      width: 100%;
+      min-height: 44px;
+      justify-content: space-between;
+      padding: 10px 13px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    main {
+      padding: 14px 12px 72px;
+    }
+    .topic-intro h2 {
+      font-size: 1.15rem;
+    }
+    .foy-lead {
+      padding: 13px 14px;
+      font-size: 0.93rem;
+      line-height: 1.66;
+    }
+    .foy-section {
+      padding: 15px 13px;
+    }
+    .foy-head h3 {
+      font-size: 0.97rem;
+    }
+    .foy-body {
+      font-size: 0.92rem;
+      line-height: 1.66;
+    }
+    .foy-table-wrap {
+      -webkit-overflow-scrolling: touch;
+    }
+    .foy-table {
+      font-size: 0.81rem;
+    }
+    .foy-table th,
+    .foy-table td {
+      padding: 7px 8px;
+    }
+    .lesson-sql,
+    .sql-block {
+      font-size: 0.8rem;
+      line-height: 1.85;
+      -webkit-overflow-scrolling: touch;
+    }
+    .sql-ln {
+      flex: 0 0 2.2em;
+      padding: 0 6px 0 4px;
+      margin-right: 8px;
+      font-size: 0.72rem;
+    }
+    .blank-input {
+      font-size: 16px;
+      min-height: 36px;
+      padding: 4px 8px;
+      max-width: min(100%, 72vw);
+    }
+    .q-head {
+      padding: 10px 12px;
+    }
+    .q-prompt {
+      padding: 10px 12px 0;
+      font-size: 0.89rem;
+    }
+    .q-body {
+      padding: 10px 12px 12px;
+    }
+    .prose-block {
+      padding: 12px;
+      font-size: 0.91rem;
+      line-height: 1.95;
+    }
+    .q-actions {
+      padding: 10px 12px 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .q-actions .btn {
+      min-height: 42px;
+      width: 100%;
+    }
+    .q-hint-box,
+    .q-feedback {
+      margin: 0 12px 12px;
+      font-size: 0.84rem;
+    }
+    .lesson-cta {
+      padding: 15px 14px;
+    }
+    .lesson-cta .btn-lg {
+      width: 100%;
+      min-height: 46px;
+    }
+    .topic-footer-nav {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .topic-footer-nav .btn {
+      width: 100%;
+      min-height: 44px;
+    }
+    .mix-toolbar {
+      padding: 12px;
+    }
+    .mix-controls {
+      width: 100%;
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .mix-controls .btn,
+    .mix-controls .filter-select {
+      width: 100%;
+      min-height: 42px;
+    }
+    .shortcut-bar {
+      display: none;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand">
+      <span class="brand-badge">T-SQL</span>
+      <h1>T-SQL Final — Konu Anlatımı &amp; Boşluk Doldurma</h1>
+    </div>
+    <div class="header-stats">
+      <div class="progress-wrap" aria-label="Genel ilerleme">
+        <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="progress-text" id="progressText"><strong>0</strong> / 0 boşluk doğru</div>
+      </div>
+      <button type="button" class="btn btn-danger" id="resetBtn" aria-label="Tüm ilerlemeyi sıfırla">Sıfırla</button>
+    </div>
+  </div>
+  <nav class="tabs-bar" role="tablist" aria-label="Konular" id="tabsBar"></nav>
+</header>
+
+<main>
+  <div id="viewRoot" role="tabpanel"></div>
+</main>
+
+<div class="modal-backdrop" id="resetModal" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle" aria-describedby="resetModalDesc">
+  <div class="modal-panel">
+    <h3 id="resetModalTitle">Tüm ilerleme sıfırlansın mı?</h3>
+    <p id="resetModalDesc">Okundu işaretleri, tüm doğru/yanlış cevaplar ve yazdığın boşluklar temizlenecek. Bu işlem geri alınamaz.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" id="cancelResetBtn">Vazgeç</button>
+      <button type="button" class="btn btn-danger" id="confirmResetBtn">Evet, Sıfırla</button>
+    </div>
+  </div>
+</div>
+
+<button type="button" class="scroll-top-btn" id="scrollTopBtn" aria-label="Yukarı çık">↑</button>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'tsql_final_calisma_v2';
+
+  const TYPO_HINTS = {
+    'clusetened': 'Yazım hatası: `CLUSTERED` olmalı!',
+    'clusetered': 'Yazım hatası: `CLUSTERED` olmalı!',
+    'clustred': 'Yazım hatası: `CLUSTERED` olmalı!',
+    'nonclusetened': 'Yazım hatası: `NONCLUSTERED` olmalı!',
+    'desk': 'Yazım hatası: `DESC` olmalı (descending).',
+    'dec': 'Yazım hatası: Azalan sıralama `DESC` olarak yazılır.',
+    'raiserrorr': 'Yazım hatası: `RAISERROR` (sonda tek r).',
+    'raiseerror': 'Yazım hatası: `RAISERROR` (ortada tek e).',
+    'rolback': 'Yazım hatası: `ROLLBACK` (çift l).',
+    'transcation': 'Yazım hatası: `TRANSACTION`.',
+    'tranasction': 'Yazım hatası: `TRANSACTION`.',
+    'procedur': 'Yazım hatası: `PROCEDURE`.',
+    'outpt': 'Yazım hatası: `OUTPUT`.',
+    'updated': 'SQL Server\'da `UPDATED` sanal tablosu YOKTUR! Eski veri `DELETED`, yeni veri `INSERTED` tablosundadır.',
+    'exits': 'Yazım hatası: `EXISTS`.',
+    'constrain': 'Yazım hatası: `CONSTRAINT`.',
+    'reorganise': 'SQL Server Amerikan İngilizcesi kullanır: `REORGANIZE` (z ile).',
+    'includ': 'Yazım hatası: `INCLUDE`.',
+    'statistcs': 'Yazım hatası: `STATISTICS`.',
+    'nocount': 'Tam deyim yazmalısın: `SET NOCOUNT ON`.',
+    'xact_abort': 'Tam deyim yazmalısın: `SET XACT_ABORT ON`.',
+    'scope_identity': 'Parantezleri unutma: `SCOPE_IDENTITY()`.',
+    'suser_sname': 'Parantezleri unutma: `SUSER_SNAME()`.',
+    'xact_state': 'Parantezleri unutma: `XACT_STATE()`.'
+  };
+
+  // =========================================================================
+  // 5 TOPICS — Each with full Konu Anlatımı (lesson) + Kopya Kartı
+  // =========================================================================
+  const TOPICS = [
+    {
+      id: 'sp',
+      tab: '1. Stored Procedure',
+      title: '1. Stored Procedure (Saklı Yordamlar)',
+      subtitle: 'Ders föyü özeti → 3 Kolay · 3 Orta · 1 Zor boşluk doldurma',
+      lesson: {
+        lead: '<strong>Stored Procedure (Saklı Yordam)</strong>, veritabanının içine kaydedilmiş hazır bir SQL programıdır. Her seferinde uzun sorgu göndermek yerine adını ve parametrelerini verip <code>EXEC</code> ile çalıştırırsın.',
+        sections: [
+          {
+            title: 'Stored Procedure Nedir? En Basit Hali',
+            text: `<ul>
+              <li><strong>Önceden derlenir:</strong> Execution Plan önbellekte tutulur, her çağrıda hızlı çalışır.</li>
+              <li><strong>Ağ trafiğini azaltır:</strong> Uzun SQL cümlesi yerine sadece prosedür adı gönderilir.</li>
+              <li><strong>SQL Injection koruması:</strong> Parametreli çalıştığı için güvenlidir ve iş mantığını merkezileştirir.</li>
+            </ul>`,
+            codeTitle: 'Örnek 1 · Basit Parametreli Prosedür',
+            code: `CREATE OR ALTER PROCEDURE dbo.usp_SehreGoreMusteriler
+    @Sehir NVARCHAR(50)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT MusteriID, Ad, Soyad, Eposta, Bakiye
+    FROM dbo.Musteriler
+    WHERE Sehir = @Sehir
+    ORDER BY Ad, Soyad;
+END;
+GO
+EXEC dbo.usp_SehreGoreMusteriler @Sehir = N'Ordu';`,
+            note: 'Saklı yordamlar <strong>SELECT veya WHERE içinde kullanılamaz</strong>; her zaman <code>EXEC</code> (veya <code>EXECUTE</code>) ile çağrılır.'
+          },
+          {
+            title: 'Sınavın İki Klasik Teori Kuralı: SET NOCOUNT ON ve sp_ Öneki',
+            text: `<ul>
+              <li><strong><code>SET NOCOUNT ON;</code>:</strong> Her <code>INSERT/UPDATE/DELETE</code> sonrasında istemciye gönderilen <em>"(X rows affected)"</em> bilgi mesajını kapatır; ağ trafiğini azaltır.</li>
+              <li><strong>Neden <code>sp_</code> yerine <code>usp_</code> kullanılır?</strong> SQL Server, <code>sp_</code> ile başlayan bir prosedür çağrıldığında önce aktif veritabanına değil her zaman <strong><code>master</code></strong> veritabanına bakar. Bu da gereksiz arama maliyeti ve isim çakışması riski yaratır.</li>
+            </ul>`
+          },
+          {
+            title: 'Opsiyonel (Varsayılan Değerli) Parametreler',
+            text: '<p>Bir parametreye varsayılan olarak <code>= NULL</code> verirsen çağrıda o parametreyi göndermek zorunda kalmazsın. <code>WHERE</code> içinde <code>IS NULL</code> kontrolü o filtreyi otomatik atlar.</p>',
+            codeTitle: 'Örnek 2 · Opsiyonel Parametreli Arama',
+            code: `CREATE OR ALTER PROCEDURE dbo.usp_UrunAra
+    @KategoriID INT = NULL,
+    @MinFiyat DECIMAL(10,2) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT UrunID, UrunAdi, BirimFiyat
+    FROM dbo.Urunler
+    WHERE (@KategoriID IS NULL OR KategoriID = @KategoriID)
+      AND (@MinFiyat IS NULL OR BirimFiyat >= @MinFiyat);
+END;
+GO
+EXEC dbo.usp_UrunAra @MinFiyat = 10000; -- @KategoriID gönderilmedi, atlanır`,
+            note: 'SQL\'de NULL kontrolü <code>= NULL</code> ile değil mutlaka <strong><code>IS NULL</code></strong> ile yapılır.'
+          },
+          {
+            title: 'OUTPUT Parametresi ile Dışarı Değer Döndürme',
+            text: '<p>Bir prosedürden dışarıya birden fazla sonuç değeri (ör. hem sipariş sayısı hem toplam kargo) almak için <code>OUTPUT</code> parametresi kullanılır.</p>',
+            codeTitle: 'Örnek 3 · OUTPUT ile Çoklu Değer Döndürme',
+            code: `CREATE OR ALTER PROCEDURE dbo.usp_MusteriOzet
+    @MusteriID INT,
+    @SiparisSayisi INT OUTPUT,
+    @ToplamKargo DECIMAL(12,2) OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT
+        @SiparisSayisi = COUNT(*),
+        @ToplamKargo = ISNULL(SUM(KargoUcreti), 0)
+    FROM dbo.Siparisler
+    WHERE MusteriID = @MusteriID;
+END;
+GO
+DECLARE @Adet INT, @Kargo DECIMAL(12,2);
+EXEC dbo.usp_MusteriOzet
+    @MusteriID = 1,
+    @SiparisSayisi = @Adet OUTPUT,
+    @ToplamKargo = @Kargo OUTPUT;`,
+            warn: 'En sık hata: <strong><code>OUTPUT</code></strong> anahtar kelimesi hem prosedür tanımında hem de <code>EXEC</code> çağrısında yazılmalıdır. Çağrıda unutursan değişken NULL kalır!'
+          },
+          {
+            title: 'Hata Yönetimi: TRY...CATCH, THROW ve SCOPE_IDENTITY()',
+            text: '<p>Güvenli ekleme prosedürlerinde riskli komutlar <code>BEGIN TRY ... END TRY</code> içine alınır. Kural ihlalinde <code>50000</code> üstü kodla <code>THROW</code> fırlatılır; yeni oluşan otomatik ID <code>SCOPE_IDENTITY()</code> ile alınır.</p>',
+            codeTitle: 'Örnek 4 · Hata Kontrollü Kategori Ekleme',
+            code: `CREATE OR ALTER PROCEDURE dbo.usp_KategoriEkle
+    @KategoriAdi NVARCHAR(100),
+    @YeniID INT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    BEGIN TRY
+        IF EXISTS (SELECT 1 FROM dbo.Kategoriler WHERE KategoriAdi = @KategoriAdi)
+            THROW 50102, N'Bu kategori adı zaten mevcut!', 1;
+
+        INSERT INTO dbo.Kategoriler (KategoriAdi) VALUES (@KategoriAdi);
+        SET @YeniID = SCOPE_IDENTITY();
+    END TRY
+    BEGIN CATCH
+        SET @YeniID = -1;
+        THROW; -- Parametresiz THROW: hatayı çağırana aynen iletir
+    END CATCH;
+END;`
+          }
+        ],
+        traps: [
+          '<code>OUTPUT</code> kelimesini sadece tanımda yazıp <code>EXEC</code> çağrısında unutma.',
+          '<code>sp_</code> önekinde SQL Server önce <strong><code>master</code></strong> veritabanına bakar.',
+          'NULL kontrolünde <code>= NULL</code> değil <strong><code>IS NULL</code></strong> yaz.',
+          'İsimlerde tire (<code>-</code>) yerine alt çizgi (<code>_</code>) kullan.'
+        ],
+        quickCheck: [
+          ['SET NOCOUNT ON; kullanmanın amacı nedir?', 'Her DML sonrasında dönen <em>"(X rows affected)"</em> bilgi mesajını kapatarak ağ trafiğini ve uygulama performans kaybını azaltır.'],
+          ['OUTPUT parametresi kaç yerde yazılır?', 'İki yerde: prosedür başlığındaki parametre tanımında ve <code>EXEC</code> çağrısında değişkenden hemen sonra.'],
+          ['CATCH bloğunda parametresiz THROW; ne yapar?', 'Yakalanan hatayı orijinal numarası ve mesajıyla prosedürü çağıran uygulamaya aynen iletir.']
+        ]
+      },
+      cheatRows: [
+        ['Oluştur / Güncelle', '<code>CREATE OR ALTER PROCEDURE dbo.usp_Ad</code>'],
+        ['Çalıştırma', '<code>EXEC dbo.usp_Ad @P = Deger;</code>'],
+        ['Mesaj kapatma', '<code>SET NOCOUNT ON;</code>'],
+        ['<code>sp_</code> riski', 'Önce <code>master</code> DB\'ye bakar → <code>usp_</code> kullan'],
+        ['Opsiyonel parametre', '<code>@P INT = NULL</code> + <code>@P IS NULL OR ...</code>'],
+        ['Çıkış parametresi', 'Tanımda ve <code>EXEC</code>\'te <code>OUTPUT</code>'],
+        ['Son IDENTITY', '<code>SCOPE_IDENTITY()</code>'],
+        ['Hata yönetimi', '<code>BEGIN TRY ... THROW ... BEGIN CATCH ... THROW;</code>']
+      ],
+      traps: [
+        '<code>OUTPUT</code> kelimesini hem tanımda hem <code>EXEC</code> çağrısında yaz.',
+        '<code>sp_</code> öneki önce <code>master</code> veritabanını tarar.',
+        '<code>= NULL</code> yerine <code>IS NULL</code> kullan.',
+        'İsimlerde tire (<code>-</code>) yerine alt çizgi (<code>_</code>) kullan.'
+      ]
+    },
+    {
+      id: 'udf',
+      tab: '2. Fonksiyonlar (UDF)',
+      title: '2. User-Defined Functions (Kullanıcı Tanımlı Fonksiyonlar)',
+      subtitle: 'Ders föyü özeti → 3 Kolay · 3 Orta · 1 Zor boşluk doldurma',
+      lesson: {
+        lead: '<strong>UDF (Kullanıcı Tanımlı Fonksiyon)</strong>, doğrudan <code>SELECT</code>, <code>WHERE</code> ve <code>JOIN</code> içinde kullanılabilen ama <strong>tablo verisini değiştiremeyen</strong> (salt okunur) hesaplama yapısıdır.',
+        sections: [
+          {
+            title: 'Stored Procedure ile UDF Farkı (Ders Föyü Tablosu)',
+            text: '<p>Sınavda en sık karşılaştırılan iki yapının temel farkları şunlardır:</p>',
+            table: {
+              headers: ['Özellik', 'Stored Procedure', 'User-Defined Function (UDF)'],
+              rows: [
+                ['<code>SELECT</code> içinde kullanım', 'Hayır (<code>EXEC</code> ile çağrılır)', 'Evet (<code>SELECT</code>, <code>WHERE</code>, <code>JOIN</code> içinde)'],
+                ['Veri değiştirme (DML)', '<code>INSERT / UPDATE / DELETE</code> yapabilir', 'Yapamaz (salt okunurdur)'],
+                ['<code>TRY...CATCH</code> / Transaction', 'Kullanılabilir', 'Kullanılamaz'],
+                ['Türleri', 'User / System Procedure', 'Scalar, Inline TVF, Multi-Statement TVF']
+              ]
+            },
+            note: '<strong>Neden DML ve TRY...CATCH yasak?</strong> Fonksiyonlar sorgu içinde satır bazlı hesaplama içindir; veritabanı durumunda kalıcı değişiklik (yan etki / side-effect) yapmamaları gerekir.'
+          },
+          {
+            title: 'Tür 1: Scalar Function (Tek Değer Döndürür)',
+            text: '<p>Her satır için tek bir sonuç (sayı, metin veya tarih) döndürür. Örneğin bir fiyat için %20 KDV dahil tutar hesaplamak gibi.</p>',
+            codeTitle: 'Örnek 1 · Scalar UDF',
+            code: `CREATE OR ALTER FUNCTION dbo.fn_KdvliFiyat (@Fiyat DECIMAL(10,2))
+RETURNS DECIMAL(12,2)   -- Başlıkta RETURNS (S harfli): dönüş tipi
+AS
+BEGIN
+    RETURN @Fiyat * 1.20; -- Gövdede RETURN (S'siz): hesaplanan değer
+END;
+GO
+SELECT UrunAdi, BirimFiyat, dbo.fn_KdvliFiyat(BirimFiyat) AS KdvliTutar
+FROM dbo.Urunler;`,
+            warn: 'Başlıkta <strong><code>RETURNS</code></strong>, gövdede <strong><code>RETURN</code></strong> yazılır. Ayrıca çağırırken <strong><code>dbo.</code></strong> şema öneki zorunludur!'
+          },
+          {
+            title: 'Tür 2: Inline Table-Valued Function (En Hızlı Tablo Fonksiyonu)',
+            text: '<p>Parametreli <code>VIEW</code> gibidir; <code>BEGIN...END</code> bloğu yoktur, tek bir <code>RETURN (SELECT ...)</code> ifadesiyle tablo döndürür.</p>',
+            codeTitle: 'Örnek 2 · Inline TVF',
+            code: `CREATE OR ALTER FUNCTION dbo.fn_KategoriUrunleri (@KategoriID INT)
+RETURNS TABLE
+AS
+RETURN (
+    SELECT UrunID, UrunAdi, BirimFiyat, StokMiktari
+    FROM dbo.Urunler
+    WHERE KategoriID = @KategoriID AND AktifMi = 1
+);
+GO
+SELECT * FROM dbo.fn_KategoriUrunleri(1);`,
+            note: '<strong>Performans kuralı:</strong> Query Optimizer, <code>Inline TVF</code> sorgusunu ana sorguyla birleştirip (inline eder) indeksleri doğrudan kullanır. Büyük tablolarda daima bunu tercih et!'
+          },
+          {
+            title: 'Tür 3: Multi-Statement TVF (@Rapor Tablo Değişkeni)',
+            text: '<p>Birden fazla adım veya özel gruplama mantığı gerektiğinde bir tablo değişkeni (<code>@Rapor</code>) tanımlanıp içine satır doldurulur.</p>',
+            codeTitle: 'Örnek 3 · Multi-Statement TVF',
+            code: `CREATE OR ALTER FUNCTION dbo.fn_MusteriSegmentRaporu ()
+RETURNS @Rapor TABLE (
+    MusteriID INT,
+    AdSoyad NVARCHAR(101),
+    Toplam DECIMAL(14,2),
+    Segment NVARCHAR(20)
+)
+AS
+BEGIN
+    INSERT INTO @Rapor (MusteriID, AdSoyad, Toplam, Segment)
+    SELECT m.MusteriID,
+           m.Ad + N' ' + m.Soyad,
+           ISNULL(SUM(sd.Adet * sd.BirimFiyat), 0),
+           CASE
+               WHEN ISNULL(SUM(sd.Adet * sd.BirimFiyat), 0) >= 50000 THEN N'VIP'
+               ELSE N'Standart'
+           END
+    FROM dbo.Musteriler m
+    LEFT JOIN dbo.Siparisler s
+        ON m.MusteriID = s.MusteriID AND s.Durum <> N'İptal'
+    LEFT JOIN dbo.SiparisDetay sd ON s.SiparisID = sd.SiparisID
+    GROUP BY m.MusteriID, m.Ad, m.Soyad;
+    RETURN; -- Tablo adı yazılmaz, boş RETURN; kullanılır
+END;`,
+            warn: '<code>@Rapor</code> tablo değişkeni için istatistik tutulmadığından <strong>Multi-Statement TVF</strong> büyük tablolarda kötü Execution Plan üretebilir. En sonda <code>RETURN @Rapor;</code> değil boş <strong><code>RETURN;</code></strong> yazılır.'
+          }
+        ],
+        traps: [
+          'Başlıkta <code>RETURNS</code>, gövdede <code>RETURN</code> yaz.',
+          'Scalar fonksiyon çağrısında <code>dbo.</code> önekini unutma.',
+          'Inline TVF içinde <code>BEGIN...END</code> yazılmaz.',
+          'Multi-Statement TVF sonunda tablo adı olmadan boş <code>RETURN;</code> yazılır.'
+        ],
+        quickCheck: [
+          ['UDF içinde neden INSERT/UPDATE/DELETE ve TRY...CATCH yasaktır?', 'Yan etki (side-effect) yaratmamaları ve sorgu optimizasyonu güvenliği için salt okunur tasarlanmışlardır.'],
+          ['Büyük tablolarda Inline TVF mi, Multi-Statement TVF mi seçilir?', '<strong>Inline TVF</strong>; çünkü ana sorguya gömülüp indeksleri kullanır. Multi-Statement TVF istatistik tutmayan tablo değişkeni kullanır.'],
+          ['Scalar fonksiyon ile Inline TVF çağrım farkı nedir?', 'Scalar fonksiyon <code>SELECT dbo.fn_Ad(Kolon)</code> şeklinde sütun gibi; TVF ise <code>SELECT * FROM dbo.fn_Ad(1)</code> şeklinde tablo gibi çağrılır.']
+        ]
+      },
+      cheatRows: [
+        ['Scalar UDF', '<code>RETURNS DECIMAL</code> ... <code>BEGIN RETURN ...; END</code>'],
+        ['Scalar çağrı', '<code>dbo.fn_Ad(Kolon)</code> (şema öneki şart)'],
+        ['Inline TVF', '<code>RETURNS TABLE AS RETURN (SELECT ...);</code>'],
+        ['Multi-Statement TVF', '<code>RETURNS @T TABLE (...) AS BEGIN ... RETURN; END</code>'],
+        ['TVF çağrı', '<code>SELECT * FROM dbo.fn_Ad(1);</code>'],
+        ['UDF\'de yasaklar', '<code>INSERT/UPDATE/DELETE</code>, <code>TRY...CATCH</code>, Transaction'],
+        ['Performans tercihi', 'Daima <code>Inline TVF</code>']
+      ],
+      traps: [
+        'Başlıkta <code>RETURNS</code>, gövdede <code>RETURN</code>.',
+        'Multi-Statement TVF sonunda boş <code>RETURN;</code> yazılır.',
+        'Scalar çağrıda <code>dbo.</code> önekini unutma.',
+        'Inline TVF\'de <code>BEGIN...END</code> kullanılmaz.'
+      ]
+    },
+    {
+      id: 'idx',
+      tab: '3. Index',
+      title: '3. Index Mimarisi ve Bakım',
+      subtitle: 'Ders föyü + çıkmış kağıt → 3 Kolay · 3 Orta · 1 Zor boşluk doldurma',
+      lesson: {
+        lead: '<strong>Index</strong>, kalın bir kitabın arkasındaki fihrist gibidir. İndeks yoksa SQL Server tüm tabloyu baştan sona tarar (<code>Scan</code>); uygun indeks varsa doğrudan hedef satıra atlar (<code>Seek</code>).',
+        sections: [
+          {
+            title: 'Execution Plan Sözlüğü ve Gözlem Araçları',
+            text: '<p>SSMS\'te indeksi test etmek için <strong>Actual Execution Plan (<code>Ctrl + M</code>)</strong> ve <strong><code>SET STATISTICS IO ON;</code></strong> birlikte açılır. Messages sekmesindeki <code>logical reads</code> RAM\'den okunan toplam 8 KB Page sayısıdır.</p>',
+            table: {
+              headers: ['Plan Kutucuğu', 'Anlamı'],
+              rows: [
+                ['<code>Table Scan</code>', 'Tabloda Clustered Index yoktur (<strong><code>Heap</code></strong> / Yığın); tüm sayfalar taranır.'],
+                ['<code>Clustered Index Scan</code>', 'Clustered Index var ama uygun filtre/indeks olmadığı için tüm tablo okunmuştur.'],
+                ['<code>Index Seek</code>', 'En ideal erişim: B-Tree ağacından nokta atışı hedef satıra gidilmiştir.'],
+                ['<code>Key Lookup</code>', 'Ekstra maliyet! İndeks satırı buldu ama eksik kolonlar için ana tabloya ikinci kez zıpladı.']
+              ]
+            },
+            note: 'Tabloda 5–10 satır varken Optimizer bazen Scan seçebilir (küçük tablo tuzağı). Lab\'da test için geçici olarak <code>WITH (INDEX(IndeksAdi))</code> kullanılır.'
+          },
+          {
+            title: 'Clustered Index (Kümelenmiş — Tablo Başına En Fazla 1)',
+            text: '<p>Veriyi disk üzerinde <strong>fiziksel olarak sıralar</strong>; bu yüzden bir tabloda en fazla <strong>1 adet</strong> olabilir. <code>PRIMARY KEY</code> otomatik Clustered Index kurar, ama <strong><code>FOREIGN KEY</code> otomatik indeks almaz</strong>.</p>',
+            codeTitle: 'Örnek 1 · Önceki Sınav Kağıdı Kalıbı (Düzeltilmiş)',
+            code: `-- A) Fatura tablosu: MusteriNo artan, FaturaTarihi azalan kümelenmiş index
+CREATE CLUSTERED INDEX IX_Artan_Azalan
+ON Fatura (MusteriNo ASC, FaturaTarihi DESC);
+
+-- B) Urun tablosu: UretimUlkesi kümelenmiş index
+CREATE CLUSTERED INDEX IX_UretimUlkesi
+ON Urun (UretimUlkesi);`,
+            warn: 'Çıkmış kağıt hataları: <code>clusetened</code> değil <strong><code>CLUSTERED</code></strong>, <code>Desk</code> değil <strong><code>DESC</code></strong> yazılır. İndeks adı ile tablo arasına <strong><code>ON</code></strong> koymayı ve tire yerine <strong><code>_</code></strong> kullanmayı unutma!'
+          },
+          {
+            title: 'Non-Clustered ve Covering Index (INCLUDE)',
+            text: '<p>Normal Non-Clustered Index\'te eksik kolonlar <strong><code>Key Lookup</code></strong> maliyetine yol açar. <code>INCLUDE (...)</code> bu kolonları arama ağacını şişirmeden sadece en alt yaprak (Leaf) seviyesine ekler → Key Lookup sıfırlanır.</p>',
+            codeTitle: 'Örnek 2 · Covering Index ile Key Lookup Sıfırlama',
+            code: `-- Sorgu: SELECT SiparisID, MusteriID, KargoUcreti
+--        FROM dbo.Siparisler WHERE SiparisTarihi >= ...
+CREATE NONCLUSTERED INDEX IX_Siparisler_Tarih_Covering
+ON dbo.Siparisler (SiparisTarihi ASC)
+INCLUDE (MusteriID, KargoUcreti);`
+          },
+          {
+            title: 'Bileşik İndeks — En Sol Kolon Kuralı',
+            text: '<p><code>(KategoriID, BirimFiyat)</code> indeksi önce <code>KategoriID</code>\'ye, aynı kategori içinde <code>BirimFiyat</code>\'a göre dizilir. Bu yüzden ilk kolon filtrede yoksa motor ağaçta atlayamaz.</p>',
+            codeTitle: 'Örnek 3 · Hangi Sorgu Seek, Hangisi Scan Yapar?',
+            code: `CREATE NONCLUSTERED INDEX IX_Test
+ON dbo.Urunler (KategoriID, BirimFiyat);
+
+SELECT UrunID FROM dbo.Urunler
+WHERE KategoriID = 1 AND BirimFiyat > 15000; -- Index Seek
+
+SELECT UrunID FROM dbo.Urunler
+WHERE KategoriID = 1;                        -- Index Seek
+
+SELECT UrunID FROM dbo.Urunler
+WHERE BirimFiyat > 15000;                    -- Index Scan!`
+          },
+          {
+            title: 'SARGable Sorgu, Filtered Index ve İndeks Bakımı',
+            text: '<p><code>WHERE</code> içinde kolon üzerine fonksiyon (<code>YEAR(Tarih) = 2026</code>) yazmak indeksi öldürür. Aralık yazarak SARGable hale getirilir. Küçük bir alt küme için <strong>Filtered Index</strong> diskten tasarruf sağlar.</p>',
+            codeTitle: 'Örnek 4 · SARGable + Filtered + Bakım',
+            code: `-- SARGable tarih aralığı (YEAR() yerine):
+SELECT SiparisID FROM dbo.Siparisler
+WHERE SiparisTarihi >= '2026-01-01'
+  AND SiparisTarihi <  '2027-01-01'
+  AND Durum = N'İptal';
+
+-- Filtered Index: yalnızca ~%10 İptal kayıtlarını indeksler
+CREATE NONCLUSTERED INDEX IX_Siparisler_Iptal_Filtered
+ON dbo.Siparisler (SiparisTarihi)
+INCLUDE (MusteriID)
+WHERE Durum = N'İptal';
+
+-- Bakım: REORGANIZE (%5-30) | DISABLE (ETL) | REBUILD (%30+ / tekrar aç)
+ALTER INDEX IX_Siparisler_Iptal_Filtered ON dbo.Siparisler REORGANIZE;
+ALTER INDEX IX_Siparisler_Iptal_Filtered ON dbo.Siparisler REBUILD;
+EXEC sp_helpindex 'dbo.Siparisler';`
+          }
+        ],
+        traps: [
+          '<code>clusetened</code> → <strong><code>CLUSTERED</code></strong>, <code>Desk</code> → <strong><code>DESC</code></strong>.',
+          '<code>CREATE ... INDEX IX_Ad ON Tablo (...)</code> — <strong><code>ON</code></strong> kelimesini ve <code>DROP INDEX ... ON ...</code>\'daki <code>ON</code>\'u unutma.',
+          'Tire (<code>Artan-Azalan</code>) değil alt çizgi (<code>Artan_Azalan</code>) kullan.',
+          '<code>PRIMARY KEY</code> otomatik Clustered Index kurar, <code>FOREIGN KEY</code> kurmaz.'
+        ],
+        quickCheck: [
+          ['Bir tabloda en fazla kaç Clustered Index bulunur? Yoksa tabloya ne denir?', 'En fazla <strong>1 adet</strong> bulunabilir (fiziksel sıralamayı belirler). Hiç yoksa tabloya <strong>Heap</strong> denir.'],
+          ['Covering Index\'te INCLUDE ne işe yarar?', 'Sorgudaki ek sütunları arama ağacını büyütmeden yaprak (Leaf) seviyesine ekler ve <strong>Key Lookup</strong> maliyetini sıfırlar.'],
+          ['Hafif (%5-30) ve ağır (%30+) parçalanmada hangi bakım komutları kullanılır?', 'Hafif parçalanmada <code>REORGANIZE</code>, ağır parçalanmada veya <code>DISABLE</code> sonrası tekrar açarken <code>REBUILD</code> kullanılır.']
+        ]
+      },
+      cheatRows: [
+        ['Clustered Index', 'Tablo başı maks <code>1</code>; fiziksel sıra (PK otomatik)'],
+        ['Clustered yoksa', '<code>Heap</code> (Yığın) → <code>Table Scan</code>'],
+        ['Covering Index', '<code>INCLUDE (Kol1, Kol2)</code> → Key Lookup = 0'],
+        ['En Sol Kolon', '<code>(A, B)</code> indeksinde sadece <code>B</code> → <code>Index Scan</code>'],
+        ['SARGable tarih', '<code>&gt;= \'2026-01-01\' AND &lt; \'2027-01-01\'</code>'],
+        ['Filtered Index', 'Sonuna <code>WHERE</code> koşulu eklenir'],
+        ['Bakım', '<code>REORGANIZE</code> (%5-30) / <code>REBUILD</code> (%30+ &amp; DISABLE sonrası)'],
+        ['Listele / Sil', '<code>sp_helpindex \'T\'</code> / <code>DROP INDEX IX ON T;</code>']
+      ],
+      traps: [
+        '<code>clusetened</code> → <code>CLUSTERED</code>, <code>Desk</code> → <code>DESC</code>.',
+        'İndeks adı ile tablo arasına <code>ON</code> zorunludur.',
+        'Tire (<code>-</code>) değil alt çizgi (<code>_</code>) kullan.',
+        '<code>FOREIGN KEY</code> otomatik indeks almaz.'
+      ]
+    },
+    {
+      id: 'trg',
+      tab: '4. Trigger',
+      title: '4. DML Tetikleyicileri (Triggers)',
+      subtitle: 'Ders föyü + çıkmış kağıt → 3 Kolay · 3 Orta · 1 Zor boşluk doldurma',
+      lesson: {
+        lead: '<strong>DML Trigger (Tetikleyici)</strong>, <code>EXEC</code> ile çağrılamayan; tabloda <code>INSERT</code>, <code>UPDATE</code> veya <code>DELETE</code> olduğunda SQL Server tarafından otomatik devreye alınan özel saklı yordamdır.',
+        sections: [
+          {
+            title: 'Sanal Bellek Tabloları: INSERTED ve DELETED',
+            text: '<p>Tetikleyici çalıştığı an RAM\'de yalnızca o işlem boyunca yaşayan iki sanal tablo oluşur. SQL Server\'da <strong>ayrı bir <code>UPDATED</code> tablosu YOKTUR!</strong></p>',
+            table: {
+              headers: ['DML İşlemi', 'INSERTED Tablosu', 'DELETED Tablosu'],
+              rows: [
+                ['<code>INSERT</code>', 'Dolu (yeni eklenen satırlar)', 'Boş'],
+                ['<code>DELETE</code>', 'Boş', 'Dolu (silinen eski satırlar)'],
+                ['<code>UPDATE</code>', 'Dolu (güncel yeni hali)', 'Dolu (değişmeden önceki eski hali)']
+              ]
+            }
+          },
+          {
+            title: 'AFTER (veya FOR) vs. INSTEAD OF Karşılaştırması',
+            table: {
+              headers: ['Özellik', 'AFTER (veya FOR) Trigger', 'INSTEAD OF Trigger'],
+              rows: [
+                ['Çalışma Zamanı', 'Asıl DML tamamlandıktan <strong>sonra</strong> çalışır', 'Asıl DML\'i <strong>baypas eder</strong>; onun yerine çalışır'],
+                ['Kullanım Alanı', 'Yalnızca fiziksel tablolar (VIEW\'da yasak)', 'Tablolarda ve <strong>çok tablolu VIEW\'larda</strong>'],
+                ['Tipik Senaryo', 'Audit Log, stok düşme, <code>ROLLBACK</code>', 'Soft-Delete (silmeyip <code>AktifMi = 0</code> yapma)']
+              ]
+            },
+            warn: '<strong>Altın Kural:</strong> Trigger satır başına değil, <strong>komut (Statement) başına 1 kez</strong> çalışır! Tek bir UPDATE 50 satırı etkilese de trigger 1 kez çalışır; bu yüzden daima <code>JOIN</code> / <code>GROUP BY</code> (Set-Based) yaz.'
+          },
+          {
+            title: 'Senaryo 1 · Audit Log (AFTER UPDATE)',
+            text: '<p>Sadece <code>BirimFiyat</code> kolonu hedeflenip değer gerçekten değiştiğinde eski/yeni fiyatı ve kullanıcıyı (<code>SUSER_SNAME()</code>) log tablosuna yazar.</p>',
+            codeTitle: 'Örnek 1 · Fiyat Değişim Loglama',
+            code: `CREATE OR ALTER TRIGGER dbo.trg_UrunFiyatDenetim
+ON dbo.Urunler
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF UPDATE(BirimFiyat)
+        INSERT INTO dbo.UrunFiyatLog
+            (UrunID, EskiFiyat, YeniFiyat, DegistirenKullanici)
+        SELECT i.UrunID, d.BirimFiyat, i.BirimFiyat, SUSER_SNAME()
+        FROM INSERTED i
+        INNER JOIN DELETED d ON i.UrunID = d.UrunID
+        WHERE i.BirimFiyat <> d.BirimFiyat;
+END;`
+          },
+          {
+            title: 'Senaryo 2 · Kural Engelleme ve ROLLBACK (Çıkmış Soru Formatı)',
+            text: '<p>Trigger, kendisini tetikleyen ana sorguyla aynı transaction içindedir. Kural ihlali yakalandığında <code>RAISERROR</code> + <code>ROLLBACK TRANSACTION</code> tüm işlemi geri alır.</p>',
+            codeTitle: 'Örnek 2 · Fakülte Kuralı Trigger\'ı (Düzeltilmiş)',
+            code: `CREATE TRIGGER trigger_23
+ON Derslik
+FOR INSERT, UPDATE
+AS
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM INSERTED I
+        JOIN ogretimUyesi GV
+            ON I.ogretimUyesiKodu = GV.ogretimUyesiKodu -- I. öneki şart!
+        JOIN Ders MH ON MH.DersKodu = I.DersKodu
+        WHERE MH.FakulteKodu <> GV.FakulteKodu
+    )
+    BEGIN
+        RAISERROR(
+            'Yalnızca kendi fakültelerinde görev alabilirler!', 16, 1
+        );
+        ROLLBACK TRANSACTION;
+    END;
+END;`,
+            note: 'Toplu satış stok kontrolü trigger\'ında aynı üründen birden fazla satır gelebileceği için <code>INSERTED</code> tablosunda <strong><code>GROUP BY UrunID</code> + <code>SUM(Adet)</code></strong> ile toplam adet bulunur; yetersizse <code>IF @@ROWCOUNT &gt; 0</code> ile <code>ROLLBACK TRANSACTION</code> yapılır.'
+          },
+          {
+            title: 'Senaryo 3 · Soft-Delete (INSTEAD OF DELETE) ve Yönetim',
+            text: '<p>Kaydı diskten silmek yerine pasife çekmek (<code>AktifMi = 0</code>) için <code>INSTEAD OF DELETE</code> kullanılır.</p>',
+            codeTitle: 'Örnek 3 · Soft-Delete ve Kapat / Aç / Listele',
+            code: `CREATE OR ALTER TRIGGER dbo.trg_UrunSoftDelete
+ON dbo.Urunler
+INSTEAD OF DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE u SET u.AktifMi = 0
+    FROM dbo.Urunler u
+    INNER JOIN DELETED d ON u.UrunID = d.UrunID;
+END;
+GO
+DISABLE TRIGGER dbo.trg_UrunSoftDelete ON dbo.Urunler; -- Geçici kapat
+ENABLE TRIGGER  dbo.trg_UrunSoftDelete ON dbo.Urunler; -- Tekrar aç
+SELECT name, OBJECT_NAME(parent_id) AS TabloAdi
+FROM sys.triggers
+WHERE parent_id > 0;`
+          }
+        ],
+        traps: [
+          '<code>UPDATED</code> adında sanal tablo <strong>yoktur</strong>; eski=<code>DELETED</code>, yeni=<code>INSERTED</code>.',
+          'Çok tablolu <code>VIEW</code> üzerine sadece <strong><code>INSTEAD OF</code></strong> trigger tanımlanabilir.',
+          'Çıkmış kağıtta JOIN şartında <code>I.ogretimUyesiKodu</code> gibi alias öneki unutulmamalıdır.',
+          'Tek satır varsayan <code>SELECT @id = UrunID FROM INSERTED</code> toplu işlemde veri kaybettirir.'
+        ],
+        quickCheck: [
+          ['UPDATE işleminde INSERTED ve DELETED ne tutar?', 'İkisi de doludur: eski hal <code>DELETED</code>\'de, güncel yeni hal <code>INSERTED</code>\'dedir.'],
+          ['Çok tablolu bir VIEW üzerine hangi trigger türü yazılır?', 'Yalnızca <strong><code>INSTEAD OF</code></strong> trigger tanımlanabilir.'],
+          ['50 satır güncelleyen tek UPDATE komutu trigger\'ı kaç kez çalıştırır?', '<strong>1 kez!</strong> Trigger satır başına değil komut (statement) başına çalışır.']
+        ]
+      },
+      cheatRows: [
+        ['<code>INSERT</code>', '<code>INSERTED</code> dolu, <code>DELETED</code> boş'],
+        ['<code>DELETE</code>', '<code>INSERTED</code> boş, <code>DELETED</code> dolu'],
+        ['<code>UPDATE</code>', '<code>DELETED</code>=eski, <code>INSERTED</code>=yeni (<code>UPDATED</code> yok!)'],
+        ['Çok tablolu VIEW', 'Yalnızca <code>INSTEAD OF</code> trigger'],
+        ['Çalışma sıklığı', 'Satır değil <strong>komut (statement)</strong> başına 1 kez'],
+        ['Kolon kontrolü / Kullanıcı', '<code>IF UPDATE(Kol)</code> / <code>SUSER_SNAME()</code>'],
+        ['İptal / Hata', '<code>RAISERROR(..., 16, 1); ROLLBACK TRANSACTION;</code>'],
+        ['Kapat / Aç / Liste', '<code>DISABLE TRIGGER</code> / <code>ENABLE TRIGGER</code> / <code>sys.triggers</code>']
+      ],
+      traps: [
+        '<code>UPDATED</code> sanal tablosu yoktur.',
+        'JOIN içinde <code>I.ogretimUyesiKodu</code> gibi alias kullanmayı unutma.',
+        'Toplu işlemde <code>GROUP BY</code> / <code>JOIN</code> (Set-Based) yaz.',
+        'Soft-Delete için <code>INSTEAD OF DELETE</code> kullan.'
+      ]
+    },
+    {
+      id: 'trn',
+      tab: '5. Transaction',
+      title: '5. Transaction, ACID, İzolasyon ve Deadlock',
+      subtitle: 'Ders föyü özeti → 3 Kolay · 3 Orta · 1 Zor boşluk doldurma',
+      lesson: {
+        lead: '<strong>Transaction (İşlem)</strong>, banka havalesi gibi birden fazla SQL adımını tek bir bütün haline getirir: <strong>ya tüm adımlar tamamlanır (<code>COMMIT</code>) ya da hiçbiri yapılmamış gibi geri alınır (<code>ROLLBACK</code>).</strong>',
+        sections: [
+          {
+            title: 'ACID İlkeleri (4 Temel Kural)',
+            table: {
+              headers: ['İlke', 'Anlamı'],
+              rows: [
+                ['<strong>A</strong> — Atomicity', 'Ya hep ya hiç; adımlar birlikte tamamlanır ya da tümden geri alınır.'],
+                ['<strong>C</strong> — Consistency', 'İşlem öncesi ve sonrası tüm kısıtlar (PK/FK/CHECK) ve bakiye dengesi korunur.'],
+                ['<strong>I</strong> — Isolation', 'Eşzamanlı işlemler birbirinin henüz onaylanmamış ara verisini göremez.'],
+                ['<strong>D</strong> — Durability', '<code>COMMIT</code> sonrası elektrik kesilse bile (<code>.ldf</code> Transaction Log ile) veri kalıcıdır.']
+              ]
+            }
+          },
+          {
+            title: 'Temel Komutlar ve İç İçe (Nested) Transaction',
+            text: '<p><code>BEGIN TRANSACTION</code> ile işlem açılır; <code>COMMIT</code> onaylar, <code>ROLLBACK</code> iptal eder. İç içe transaction sayısını <strong><code>@@TRANCOUNT</code></strong> tutar.</p>',
+            codeTitle: 'Örnek 1 · Nested Transaction ve @@TRANCOUNT',
+            code: `BEGIN TRANSACTION;            -- @@TRANCOUNT = 1
+    BEGIN TRANSACTION;        -- @@TRANCOUNT = 2
+        INSERT INTO dbo.Kategoriler (KategoriAdi) VALUES (N'Test');
+    COMMIT TRANSACTION;       -- Diske yazmaz! Sadece @@TRANCOUNT = 1 olur
+ROLLBACK TRANSACTION;         -- Her şeyi geri alır! @@TRANCOUNT = 0`,
+            warn: 'En dıştaki <code>ROLLBACK</code> tüm işlem ağacını iptal eder; içeride <code>COMMIT</code> edilen ekleme dahi tamamen geri alınır.'
+          },
+          {
+            title: 'XACT_STATE() ve Error 3903 Koruması',
+            text: '<p><code>CATCH</code> bloğunda açık transaction yokken doğrudan <code>ROLLBACK</code> çağırmak SQL Server\'da <strong>Error 3903</strong> üretir. Bu yüzden önce <code>IF XACT_STATE() &lt;&gt; 0</code> kontrol edilir.</p>',
+            table: {
+              headers: ['XACT_STATE() Değeri', 'Anlamı'],
+              rows: [
+                ['<code>1</code>', 'Aktif ve commit edilebilir transaction var.'],
+                ['<code>-1</code>', 'Ölümcül hata (uncommittable); <strong>yalnızca ROLLBACK</strong> yapılabilir.'],
+                ['<code>0</code>', 'Açık transaction yok (ROLLBACK çağrılırsa Error 3903 verir!).']
+              ]
+            }
+          },
+          {
+            title: 'Dirty Read, Kilit Türleri ve Deadlock (1205)',
+            text: `<ul>
+              <li><strong>Dirty Read (Kirli Okuma):</strong> Başkasının henüz <code>COMMIT</code> etmediği veriyi okumaktır. <strong><code>READ UNCOMMITTED</code></strong> izolasyon seviyesi veya <strong><code>WITH (NOLOCK)</code></strong> buna izin verir; finansal ekranlarda tehlikelidir.</li>
+              <li><strong>Kilitler:</strong> Okuma = <code>Shared (S)</code>, Yazma = <code>Exclusive (X)</code>. Yarış durumunu (Race Condition) önlemek için <code>WITH (UPDLOCK, ROWLOCK)</code> kullanılır.</li>
+              <li><strong>Deadlock (Hata <code>1205</code>):</strong> İki işlem ters sırayla (1→2 ve 2→1) kilitlenirse oluşur. Çözüm: satırları daima <strong>artan ID sırasıyla</strong> (küçükten büyüğe) kilitle.</li>
+            </ul>`
+          },
+          {
+            title: 'Tam Kalıp · Güvenli Bakiye Transferi (usp_GuvenliTransfer)',
+            text: '<p>Yukarıdaki tüm kuralları (<code>SET XACT_ABORT ON</code>, <code>UPDLOCK</code>, <code>TRY...CATCH</code>, <code>XACT_STATE()</code>) tek prosedürde görelim:</p>',
+            codeTitle: 'Örnek 2 · Üretim Kalitesinde Güvenli Transfer',
+            code: `CREATE OR ALTER PROCEDURE dbo.usp_GuvenliTransfer
+    @GonderenID INT, @AliciID INT, @Tutar DECIMAL(12,2)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;                         -- Ölümcül hatada otomatik rollback
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        DECLARE @Bakiye DECIMAL(12,2);
+        SELECT @Bakiye = Bakiye
+        FROM dbo.Musteriler WITH (UPDLOCK, ROWLOCK)
+        WHERE MusteriID = @GonderenID;
+        IF @Bakiye IS NULL THROW 51001, N'Gönderen bulunamadı!', 1;
+        IF @Bakiye < @Tutar THROW 51002, N'Yetersiz bakiye!', 1;
+        UPDATE dbo.Musteriler
+        SET Bakiye = Bakiye - @Tutar
+        WHERE MusteriID = @GonderenID;
+        UPDATE dbo.Musteriler
+        SET Bakiye = Bakiye + @Tutar
+        WHERE MusteriID = @AliciID;
+        IF @@ROWCOUNT = 0 THROW 51003, N'Alıcı bulunamadı!', 1;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE() <> 0 ROLLBACK TRANSACTION; -- Error 3903 koruması
+        THROW;
+    END CATCH;
+END;`
+          }
+        ],
+        traps: [
+          '<code>CATCH</code>\'te <code>IF XACT_STATE() &lt;&gt; 0</code> yazmadan <code>ROLLBACK</code> → Error 3903.',
+          'İç içe transaction\'da içteki <code>COMMIT</code> veriyi diske yazmaz, sadece sayacı 1 düşürür.',
+          '<code>WITH (NOLOCK)</code> Dirty Read riski taşır.',
+          'Deadlock hata kodu <strong><code>1205</code></strong>; önlemek için artan ID sırasıyla kilitle.'
+        ],
+        quickCheck: [
+          ['CATCH bloğunda neden doğrudan ROLLBACK değil IF XACT_STATE() <> 0 yazılır?', 'Açık transaction yokken (<code>0</code>) ROLLBACK çağırmak SQL Server\'da <strong>Error 3903</strong> hatası üretir.'],
+          ['İç içe 2 transaction\'da içteki COMMIT, dıştaki ROLLBACK olursa @@TRANCOUNT kaç olur?', '<strong><code>0</code></strong> olur ve içeride COMMIT edilmiş ekleme de tamamen geri alınır.'],
+          ['Dirty Read\'e hangi izolasyon seviyesi ve tablo ipucu izin verir?', '<code>READ UNCOMMITTED</code> seviyesi ve <code>WITH (NOLOCK)</code> tablo ipucu.']
+        ]
+      },
+      cheatRows: [
+        ['ACID', '<code>Atomicity</code>, <code>Consistency</code>, <code>Isolation</code>, <code>Durability</code>'],
+        ['<code>XACT_STATE()</code>', '<code>1</code> aktif · <code>-1</code> rollback şart · <code>0</code> tran yok'],
+        ['<code>Error 3903</code> önleme', '<code>IF XACT_STATE() &lt;&gt; 0 ROLLBACK TRANSACTION;</code>'],
+        ['Dirty Read', '<code>READ UNCOMMITTED</code> / <code>WITH (NOLOCK)</code>'],
+        ['Nested + dış ROLLBACK', 'Her şey geri alınır, <code>@@TRANCOUNT = 0</code>'],
+        ['Kilitler', '<code>Shared (S)</code> · <code>Exclusive (X)</code> · <code>UPDLOCK</code>'],
+        ['Deadlock', 'Hata <code>1205</code> → artan ID sırasıyla kilitle'],
+        ['Otomatik rollback', '<code>SET XACT_ABORT ON;</code>']
+      ],
+      traps: [
+        'CATCH\'te <code>IF XACT_STATE() &lt;&gt; 0</code> kontrolü olmadan ROLLBACK → Error 3903.',
+        'İçteki COMMIT veriyi diske yazmaz, sadece sayacı 1 azaltır.',
+        '<code>WITH (NOLOCK)</code> Dirty Read riski taşır.',
+        'Deadlock (1205) için küçük ID\'den büyük ID\'ye kilitle.'
+      ]
+    }
+  ];
+
+  // =========================================================================
+  // 35 QUESTIONS — Strictly 3 Kolay (easy) + 3 Orta (med) + 1 Zor (hard) per topic
+  // =========================================================================
+  const QUESTIONS = [
+    // ================= 1. STORED PROCEDURE (3K + 3O + 1Z) =================
+    {
+      id: 'sp-k1', topic: 'sp', diff: 'easy', diffLabel: 'Kolay', mode: 'sql',
+      title: 'Temel Parametreli Prosedür — usp_SehreGoreMusteriler',
+      prompt: 'Belirtilen şehre göre müşterileri listeleyen saklı yordamı oluşturup Ordu şehri için çalıştıran kodu tamamlayın.',
+      template: `{{b1}} dbo.usp_SehreGoreMusteriler
+    @Sehir NVARCHAR(50)
+{{b2}}
+{{b3}}
+    {{b4}};
+    SELECT MusteriID, Ad, Soyad, Eposta, Bakiye
+    FROM dbo.Musteriler
+    WHERE Sehir = @Sehir
+    ORDER BY Ad, Soyad;
+END;
+GO
+{{b5}} dbo.usp_SehreGoreMusteriler @Sehir = N'Ordu';`,
+      blanks: [
+        { id: 'b1', answer: 'CREATE OR ALTER PROCEDURE', accept: ['CREATE OR ALTER PROCEDURE', 'CREATE PROCEDURE', 'CREATE OR ALTER PROC', 'CREATE PROC'], hint: 'Prosedür oluşturma/güncelleme başlığı.', explain: 'Saklı yordamlar `CREATE OR ALTER PROCEDURE` (veya `CREATE PROCEDURE`) ile tanımlanır.', width: 27 },
+        { id: 'b2', answer: 'AS', accept: ['AS'], hint: 'Parametrelerden sonra gövdeye geçiren 2 harfli kelime.', explain: 'Parametre listesi ile `BEGIN` arasına `AS` yazılır.', width: 5 },
+        { id: 'b3', answer: 'BEGIN', accept: ['BEGIN'], hint: 'Gövde bloğunu başlatan kelime.', explain: 'Prosedür gövdesi `BEGIN ... END;` bloğu içine alınır.', width: 8 },
+        { id: 'b4', answer: 'SET NOCOUNT ON', accept: ['SET NOCOUNT ON'], hint: '"X rows affected" mesajını kapatan ayar.', explain: '`SET NOCOUNT ON;` gereksiz satır sayısı mesajlarını kapatır.', width: 17 },
+        { id: 'b5', answer: 'EXEC', accept: ['EXEC', 'EXECUTE'], hint: 'Saklı yordamı çalıştıran komut.', explain: 'Stored Procedure\'ler `EXEC` (veya `EXECUTE`) ile çağrılır.', width: 8 }
+      ]
+    },
+    {
+      id: 'sp-k2', topic: 'sp', diff: 'easy', diffLabel: 'Kolay', mode: 'prose',
+      title: 'SP Kavramsal Temeller (master & NOCOUNT)',
+      prompt: 'Saklı yordamlarla ilgili 3 temel sınav bilgisini doldurun.',
+      template: `<ol>
+  <li>Kullanıcı tanımlı prosedürlerde <code>sp_</code> öneki önerilmez; çünkü SQL Server önce {{b1}} veritabanına bakar.</li>
+  <li>Her DML sonrası dönen <em>"(X rows affected)"</em> mesajını kapatmak için prosedür başına {{b2}}; yazılır.</li>
+  <li>Stored Procedure\'ler <code>SELECT</code> içinde kullanılamaz; {{b3}} komutuyla çalıştırılır.</li>
+</ol>`,
+      blanks: [
+        { id: 'b1', answer: 'master', accept: ['master', 'master db'], hint: 'Sistem prosedürlerinin bulunduğu ana veritabanı.', explain: '`sp_` önekli prosedürler önce `master` veritabanında arandığı için `usp_` öneki tercih edilir.', width: 10 },
+        { id: 'b2', answer: 'SET NOCOUNT ON', accept: ['SET NOCOUNT ON'], hint: 'Satır sayısı bildirimini kapatan SET deyimi.', explain: '`SET NOCOUNT ON;` ağ trafiğini ve C#/ADO.NET yükünü azaltır.', width: 18 },
+        { id: 'b3', answer: 'EXEC', accept: ['EXEC', 'EXECUTE'], hint: 'Prosedür çağırma anahtar kelimesi.', explain: 'Prosedürler `EXEC` (veya `EXECUTE`) ile çağrılır.', width: 9 }
+      ]
+    },
+    {
+      id: 'sp-k3', topic: 'sp', diff: 'easy', diffLabel: 'Kolay', mode: 'sql',
+      title: 'Fiyat Güncelleme Prosedürü — usp_FiyatGuncelle',
+      prompt: 'Verilen <code>@UrunID</code> için fiyatı güncelleyen basit prosedürün boşluklarını tamamlayın.',
+      template: `{{b1}} dbo.usp_FiyatGuncelle
+    @UrunID INT,
+    @YeniFiyat DECIMAL(10,2)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    {{b2}} dbo.Urunler
+    SET BirimFiyat = @YeniFiyat
+    {{b3}} UrunID = @UrunID;
+END;
+GO
+{{b4}} dbo.usp_FiyatGuncelle @UrunID = 1, @YeniFiyat = 46000.00;`,
+      blanks: [
+        { id: 'b1', answer: 'CREATE OR ALTER PROCEDURE', accept: ['CREATE OR ALTER PROCEDURE', 'CREATE PROCEDURE', 'CREATE OR ALTER PROC', 'CREATE PROC'], hint: 'Saklı yordam tanımlama komutu.', explain: 'Prosedür oluşturma/güncelleme için `CREATE OR ALTER PROCEDURE` kullanılır.', width: 27 },
+        { id: 'b2', answer: 'UPDATE', accept: ['UPDATE'], hint: 'Mevcut kaydı güncelleyen DML komutu.', explain: 'Tablodaki mevcut bir ürünün fiyatını değiştirmek için `UPDATE` kullanılır.', width: 9 },
+        { id: 'b3', answer: 'WHERE', accept: ['WHERE'], hint: 'Sadece ilgili ürünü hedefleyen filtre kelimesi.', explain: '`WHERE` unutulursa tablodaki tüm ürünlerin fiyatı aynı olur!', width: 8 },
+        { id: 'b4', answer: 'EXEC', accept: ['EXEC', 'EXECUTE'], hint: 'Prosedürü çalıştırma komutu.', explain: 'Hazırlanan prosedür `EXEC` (veya `EXECUTE`) ile çalıştırılır.', width: 8 }
+      ]
+    },
+    {
+      id: 'sp-o1', topic: 'sp', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Opsiyonel Parametreli Arama — usp_UrunAra',
+      prompt: '<code>NULL</code> gönderilen parametreyi filtre dışında bırakan opsiyonel arama prosedürünü doldurun.',
+      template: `CREATE OR ALTER PROCEDURE dbo.usp_UrunAra
+    @KategoriID INT {{b1}},
+    @MinFiyat DECIMAL(10,2) = NULL
+AS
+BEGIN
+    {{b2}};
+    SELECT u.UrunID, k.KategoriAdi, u.UrunAdi, u.BirimFiyat
+    FROM dbo.Urunler u
+    {{b3}} dbo.Kategoriler k ON u.KategoriID = k.KategoriID
+    WHERE (@KategoriID {{b4}} OR u.KategoriID = @KategoriID)
+      AND (@MinFiyat IS NULL OR u.BirimFiyat >= @MinFiyat)
+    ORDER BY u.BirimFiyat DESC;
+END;`,
+      blanks: [
+        { id: 'b1', answer: '= NULL', accept: ['= NULL', '=NULL'], hint: 'Parametreyi isteğe bağlı yapan varsayılan değer.', explain: 'Varsayılan `= NULL` değeri sayesinde çağrıda `@KategoriID` gönderilmeyebilir.', width: 9 },
+        { id: 'b2', answer: 'SET NOCOUNT ON', accept: ['SET NOCOUNT ON'], hint: 'Mesaj paketini kapatan komut.', explain: 'Gövde başında `SET NOCOUNT ON;` yazılır.', width: 17 },
+        { id: 'b3', answer: 'INNER JOIN', accept: ['INNER JOIN', 'JOIN'], hint: 'Kategoriler ile ürünleri eşleştiren birleştirme.', explain: 'Her ürünün bir kategorisi olduğu için `INNER JOIN` ile kategori adı alınır.', width: 13 },
+        { id: 'b4', answer: 'IS NULL', accept: ['IS NULL'], hint: 'NULL testi (`= NULL` değil!).', explain: 'SQL\'de NULL kontrolü daima `IS NULL` ile yapılır.', width: 10 }
+      ]
+    },
+    {
+      id: 'sp-o2', topic: 'sp', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'OUTPUT Parametreli Özet — usp_MusteriOzet',
+      prompt: 'Bir müşterinin sipariş sayısını ve toplam kargo ücretini dışarı döndüren prosedürü ve çağrısını tamamlayın.',
+      template: `CREATE OR ALTER PROCEDURE dbo.usp_MusteriOzet
+    @MusteriID INT,
+    @SiparisSayisi INT {{b1}},
+    @ToplamKargo DECIMAL(12,2) OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT
+        @SiparisSayisi = COUNT(*),
+        @ToplamKargo = {{b2}}(SUM(KargoUcreti), 0)
+    FROM dbo.Siparisler
+    WHERE MusteriID = @MusteriID;
+END;
+GO
+
+DECLARE @Adet INT, @Kargo DECIMAL(12,2);
+{{b3}} dbo.usp_MusteriOzet
+    @MusteriID = 1,
+    @SiparisSayisi = @Adet {{b4}},
+    @ToplamKargo = @Kargo OUTPUT;`,
+      blanks: [
+        { id: 'b1', answer: 'OUTPUT', accept: ['OUTPUT', 'OUT'], hint: 'Dışarı değer döndüren parametre belirteci.', explain: 'Çıkış parametresi tanımında `OUTPUT` (kısa `OUT`) yazılır.', width: 9 },
+        { id: 'b2', answer: 'ISNULL', accept: ['ISNULL', 'COALESCE'], hint: 'SUM sonucu NULL olursa 0 döndüren fonksiyon.', explain: 'Müşterinin siparişi yoksa `SUM` NULL döner; `ISNULL(SUM(...), 0)` bunu 0 yapar.', width: 10 },
+        { id: 'b3', answer: 'EXEC', accept: ['EXEC', 'EXECUTE'], hint: 'Prosedürü çağıran komut.', explain: 'Saklı yordamlar `EXEC` (veya `EXECUTE`) ile çalıştırılır.', width: 8 },
+        { id: 'b4', answer: 'OUTPUT', accept: ['OUTPUT', 'OUT'], hint: 'Çağrıda da yazılması zorunlu kelime!', explain: '`OUTPUT` hem tanımda hem çağrıda yazılmalıdır; yoksa `@Adet` NULL kalır.', width: 9 }
+      ]
+    },
+    {
+      id: 'sp-o3', topic: 'sp', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Çift Kayıt Engelleyen Ekleme — usp_MusteriEkle',
+      prompt: 'Aynı e-posta zaten kayıtlıysa eklemeyip uyarı veren, değilse ekleyip yeni ID\'yi alan prosedürü tamamlayın.',
+      template: `CREATE OR ALTER PROCEDURE dbo.usp_MusteriEkle
+    @Ad NVARCHAR(50), @Soyad NVARCHAR(50), @Eposta VARCHAR(120)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    {{b1}} (SELECT 1 FROM dbo.Musteriler WHERE Eposta = @Eposta)
+    BEGIN
+        {{b2}} N'Bu e-posta zaten kayıtlı!';
+    END
+    {{b3}}
+    BEGIN
+        {{b4}} dbo.Musteriler (Ad, Soyad, Eposta, Sehir)
+        VALUES (@Ad, @Soyad, @Eposta, N'Ordu');
+        SELECT {{b5}} AS YeniMusteriID;
+    END;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'IF EXISTS', accept: ['IF EXISTS'], hint: 'Alt sorguda kayıt var mı kontrolü.', explain: 'Tekrarlı e-postayı eklemeden önce yakalamak için `IF EXISTS (...)` kullanılır.', width: 12 },
+        { id: 'b2', answer: 'PRINT', accept: ['PRINT'], hint: 'Messages sekmesine bilgi/uyarı yazdıran komut.', explain: 'Bilgilendirme mesajı `PRINT` ile yazdırılır.', width: 8 },
+        { id: 'b3', answer: 'ELSE', accept: ['ELSE'], hint: 'IF koşulu yanlışsa çalışacak blok.', explain: 'Kayıt yoksa ekleme adımına `ELSE` bloğuyla geçilir.', width: 7 },
+        { id: 'b4', answer: 'INSERT INTO', accept: ['INSERT INTO'], hint: 'Tabloya yeni satır ekleyen komut.', explain: 'Yeni müşteri kaydı `INSERT INTO Tablo (...) VALUES (...)` ile eklenir.', width: 14 },
+        { id: 'b5', answer: 'SCOPE_IDENTITY()', accept: ['SCOPE_IDENTITY()'], hint: 'Aynı kapsamda üretilen son IDENTITY değeri.', explain: 'Yeni oluşan `MusteriID` güvenli şekilde `SCOPE_IDENTITY()` ile alınır.', width: 19 }
+      ]
+    },
+    {
+      id: 'sp-z1', topic: 'sp', diff: 'hard', diffLabel: 'Zor', mode: 'sql',
+      title: 'TRY...CATCH & THROW Destekli usp_KategoriEkle',
+      prompt: 'Aynı kategori adı varsa 50102 özel hatası fırlatan, başarılıysa yeni ID\'yi <code>OUTPUT</code> ile döndüren güvenli prosedürü tamamlayın.',
+      template: `CREATE OR ALTER PROCEDURE dbo.usp_KategoriEkle
+    @KategoriAdi NVARCHAR(100),
+    @YeniID INT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    {{b1}}
+        {{b2}} (SELECT 1 FROM dbo.Kategoriler WHERE KategoriAdi = @KategoriAdi)
+            {{b3}} 50102, N'Bu kategori adı zaten mevcut!', 1;
+
+        INSERT INTO dbo.Kategoriler (KategoriAdi)
+        VALUES (LTRIM(RTRIM(@KategoriAdi)));
+        SET @YeniID = {{b4}};
+    {{b5}}
+    {{b6}}
+        SET @YeniID = -1;
+        {{b7}}; -- Hatayı çağıran uygulamaya aynen iletir
+    {{b8}};
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'BEGIN TRY', accept: ['BEGIN TRY'], hint: 'Hata yakalama korumalı bloğu başlatır.', explain: 'Riskli kodlar `BEGIN TRY ... END TRY` içine alınır.', width: 12 },
+        { id: 'b2', answer: 'IF EXISTS', accept: ['IF EXISTS'], hint: 'Kategori zaten var mı kontrolü.', explain: 'Duplicate hatasını önceden yakalamak için `IF EXISTS` kullanılır.', width: 12 },
+        { id: 'b3', answer: 'THROW', accept: ['THROW'], hint: '50000+ kodlu özel hata fırlatma komutu.', explain: '`THROW 50102, N\'...\', 1;` hatayı fırlatıp `CATCH` bloğuna düşürür.', width: 8 },
+        { id: 'b4', answer: 'SCOPE_IDENTITY()', accept: ['SCOPE_IDENTITY()'], hint: 'Son eklenen kategori ID\'sini alır.', explain: '`SCOPE_IDENTITY()` aynı oturum/kapsamdaki son IDENTITY değerini döner.', width: 19 },
+        { id: 'b5', answer: 'END TRY', accept: ['END TRY'], hint: 'TRY bloğunu kapatır.', explain: '`BEGIN TRY` her zaman `END TRY` ile kapanır.', width: 10 },
+        { id: 'b6', answer: 'BEGIN CATCH', accept: ['BEGIN CATCH'], hint: 'Hata yönetimi bloğunu başlatır.', explain: 'TRY içindeki hatalar `BEGIN CATCH` bloğunda yakalanır.', width: 14 },
+        { id: 'b7', answer: 'THROW', accept: ['THROW'], hint: 'Parametresiz yazıldığında hatayı aynen yeniden fırlatır.', explain: 'Parametresiz `THROW;` orijinal hata no/mesajını çağıran uygulamaya iletir.', width: 8 },
+        { id: 'b8', answer: 'END CATCH', accept: ['END CATCH'], hint: 'CATCH bloğunu kapatır.', explain: '`BEGIN CATCH` bloğu `END CATCH` ile kapatılır.', width: 12 }
+      ]
+    },
+
+    // ================= 2. UDF / FONKSİYONLAR (3K + 3O + 1Z) =================
+    {
+      id: 'udf-k1', topic: 'udf', diff: 'easy', diffLabel: 'Kolay', mode: 'prose',
+      title: 'SP vs. UDF ve Yasak Komutlar',
+      prompt: 'Kullanıcı tanımlı fonksiyonların (UDF) temel kurallarındaki boşlukları doldurun.',
+      template: `<ol>
+  <li>UDF\'ler tablo verisini değiştiremez; içlerinde {{b1}}, <code>UPDATE</code>, <code>DELETE</code> ve <code>TRY...CATCH</code> / <code>TRANSACTION</code> kullanılamaz.</li>
+  <li>Scalar UDF çağırırken fonksiyon adının başına mutlaka {{b2}} şema öneki yazılır.</li>
+  <li>Stored Procedure\'den farklı olarak UDF\'ler {{b3}}, <code>WHERE</code> ve <code>JOIN</code> içinde doğrudan kullanılabilir.</li>
+  <li>Büyük tablolarda performans için Multi-Statement TVF yerine {{b4}} tercih edilmelidir.</li>
+</ol>`,
+      blanks: [
+        { id: 'b1', answer: 'INSERT', accept: ['INSERT'], hint: 'UPDATE ve DELETE\'in yanındaki ekleme komutu.', explain: 'Yan etki riski nedeniyle UDF içinde DML (`INSERT`, `UPDATE`, `DELETE`) yasaktır.', width: 9 },
+        { id: 'b2', answer: 'dbo.', accept: ['dbo.', 'dbo'], hint: 'Varsayılan şema öneki.', explain: 'SQL Server\'da Scalar UDF\'ler `dbo.fn_Ad(...)` şeklinde şema önekiyle çağrılır.', width: 8 },
+        { id: 'b3', answer: 'SELECT', accept: ['SELECT'], hint: 'Sorgu sütun listesi komutu.', explain: 'UDF\'lerin en önemli avantajı `SELECT`, `WHERE` ve `JOIN` içinde kullanılabilmeleridir.', width: 9 },
+        { id: 'b4', answer: 'Inline TVF', accept: ['Inline TVF', 'Inline', 'ITVF', 'Inline Table-Valued Function'], hint: 'Tek `RETURN (SELECT ...)` içeren TVF türü.', explain: '`Inline TVF` ana sorguya gömülüp indeksleri doğrudan kullanabilir.', width: 14 }
+      ]
+    },
+    {
+      id: 'udf-k2', topic: 'udf', diff: 'easy', diffLabel: 'Kolay', mode: 'sql',
+      title: 'Tek Parametreli Scalar UDF — fn_KdvliFiyat',
+      prompt: 'Girilen fiyata %20 KDV ekleyen Scalar Function\'ı ve çağrısını tamamlayın.',
+      template: `{{b1}} dbo.fn_KdvliFiyat (@Fiyat DECIMAL(10,2))
+{{b2}} DECIMAL(12,2)
+AS
+{{b3}}
+    {{b4}} @Fiyat * 1.20;
+END;
+GO
+
+SELECT UrunAdi, BirimFiyat, {{b5}}(BirimFiyat) AS KdvliTutar
+FROM dbo.Urunler;`,
+      blanks: [
+        { id: 'b1', answer: 'CREATE OR ALTER FUNCTION', accept: ['CREATE OR ALTER FUNCTION', 'CREATE FUNCTION'], hint: 'Fonksiyon oluşturma başlığı.', explain: 'UDF tanımlamak için `CREATE OR ALTER FUNCTION` (veya `CREATE FUNCTION`) kullanılır.', width: 26 },
+        { id: 'b2', answer: 'RETURNS', accept: ['RETURNS'], hint: 'Dönüş tipini bildirir (sonunda S var!).', explain: 'Başlıkta dönüş veri tipi `RETURNS` (S harfli) ile belirtilir.', width: 10 },
+        { id: 'b3', answer: 'BEGIN', accept: ['BEGIN'], hint: 'Scalar fonksiyon gövde başlangıcı.', explain: 'Scalar UDF gövdesi `BEGIN ... END` bloğu içindedir.', width: 8 },
+        { id: 'b4', answer: 'RETURN', accept: ['RETURN'], hint: 'Hesaplanan değeri geri döndürür (S\'siz).', explain: 'Gövde içinde tek değeri döndürmek için `RETURN` yazılır.', width: 9 },
+        { id: 'b5', answer: 'dbo.fn_KdvliFiyat', accept: ['dbo.fn_KdvliFiyat'], hint: 'Şema önekiyle birlikte fonksiyon adı.', explain: 'Scalar UDF çağırırken `dbo.` öneki zorunludur.', width: 20 }
+      ]
+    },
+    {
+      id: 'udf-k3', topic: 'udf', diff: 'easy', diffLabel: 'Kolay', mode: 'sql',
+      title: 'İki Parametreli Scalar UDF — fn_IndirimliFiyat',
+      prompt: 'Tutar ve indirim oranı (ör. <code>0.15</code>) alıp indirimli fiyatı döndüren fonksiyonu doldurun.',
+      template: `{{b1}} dbo.fn_IndirimliFiyat (@Tutar DECIMAL(10,2), @Oran DECIMAL(3,2))
+{{b2}} DECIMAL(10,2)
+AS
+BEGIN
+    {{b3}} @Tutar * (1 - @Oran);
+END;
+GO
+
+SELECT UrunAdi, {{b4}}(BirimFiyat, 0.15) AS IndirimliFiyat
+FROM dbo.Urunler;`,
+      blanks: [
+        { id: 'b1', answer: 'CREATE FUNCTION', accept: ['CREATE FUNCTION', 'CREATE OR ALTER FUNCTION'], hint: 'Fonksiyon oluşturma komutu.', explain: '`CREATE FUNCTION` (veya `CREATE OR ALTER FUNCTION`) yeni UDF tanımlar.', width: 22 },
+        { id: 'b2', answer: 'RETURNS', accept: ['RETURNS'], hint: 'Dönüş tipini belirten kelime.', explain: 'Scalar dönüş tipi `RETURNS DECIMAL(10,2)` ile bildirilir.', width: 10 },
+        { id: 'b3', answer: 'RETURN', accept: ['RETURN'], hint: 'Değeri geri döndüren komut.', explain: 'Hesaplanan indirimli tutar `RETURN` ile döndürülür.', width: 9 },
+        { id: 'b4', answer: 'dbo.fn_IndirimliFiyat', accept: ['dbo.fn_IndirimliFiyat'], hint: 'Şema önekiyle tam fonksiyon adı.', explain: 'Çağrıda `dbo.` şema öneki unutulmamalıdır.', width: 24 }
+      ]
+    },
+    {
+      id: 'udf-o1', topic: 'udf', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Inline TVF — fn_KategoriUrunleri',
+      prompt: 'Bir kategorideki aktif ürünleri tablo olarak döndüren Inline Table-Valued Function\'ı doldurun.',
+      template: `CREATE OR ALTER FUNCTION dbo.fn_KategoriUrunleri (@KategoriID INT)
+{{b1}}
+{{b2}}
+{{b3}} (
+    SELECT UrunID, UrunAdi, BirimFiyat, StokMiktari
+    FROM dbo.Urunler
+    WHERE KategoriID = @KategoriID AND AktifMi = 1
+);
+GO
+
+{{b4}} dbo.fn_KategoriUrunleri(1);`,
+      blanks: [
+        { id: 'b1', answer: 'RETURNS TABLE', accept: ['RETURNS TABLE'], hint: 'Tablo döndüreceğini belirten iki kelime.', explain: 'Inline TVF başlığında sütun listesi yazılmadan `RETURNS TABLE` kullanılır.', width: 16 },
+        { id: 'b2', answer: 'AS', accept: ['AS'], hint: 'Gövde öncesi 2 harfli anahtar kelime.', explain: '`RETURNS TABLE` ile `RETURN` arasında `AS` yer alır.', width: 5 },
+        { id: 'b3', answer: 'RETURN', accept: ['RETURN'], hint: 'BEGIN/END olmadan doğrudan SELECT döndürür.', explain: 'Inline TVF tek bir `RETURN (SELECT ...)` ifadesidir.', width: 9 },
+        { id: 'b4', answer: 'SELECT * FROM', accept: ['SELECT * FROM'], hint: 'Tablo döndüren fonksiyonu tablo gibi sorgula.', explain: 'TVF bir tablo gibi `SELECT * FROM dbo.fn_KategoriUrunleri(1);` ile çağrılır.', width: 16 }
+      ]
+    },
+    {
+      id: 'udf-o2', topic: 'udf', diff: 'med', diffLabel: 'Orta', mode: 'prose',
+      title: 'Inline TVF vs. Multi-Statement TVF Performans Farkı',
+      prompt: 'İki tablo döndüren fonksiyon türü arasındaki mimari farkı doldurun.',
+      template: `<ol>
+  <li>Inline TVF gövdesinde tek bir {{b1}} <code>(SELECT ...)</code> ifadesi bulunur; <code>BEGIN...END</code> kullanılmaz.</li>
+  <li>SQL Server Query Optimizer, {{b2}} sorgusunu ana sorguyla birleştirip (inline eder) indeksleri doğrudan kullanabilir.</li>
+  <li>{{b3}} ise bir tablo değişkenini (<code>@Tablo</code>) doldurur; bu değişken için istatistik tutulmadığından büyük tablolarda kötü {{b4}} üretebilir.</li>
+</ol>`,
+      blanks: [
+        { id: 'b1', answer: 'RETURN', accept: ['RETURN'], hint: 'SELECT ifadesini doğrudan döndüren kelime.', explain: 'Inline TVF tek bir `RETURN (SELECT ...)` ifadesi içerir.', width: 9 },
+        { id: 'b2', answer: 'Inline TVF', accept: ['Inline TVF', 'ITVF', 'Inline Table-Valued Function'], hint: 'Hızlı olan, parametreli View benzeri tür.', explain: 'Performans için büyük tablolarda daima `Inline TVF` tercih edilir.', width: 13 },
+        { id: 'b3', answer: 'Multi-Statement TVF', accept: ['Multi-Statement TVF', 'MSTVF', 'Multi Statement TVF'], hint: 'BEGIN...END içinde tablo değişkeni dolduran tür.', explain: '`Multi-Statement TVF` ara tablo değişkeni için istatistik tutmadığından yavaşlayabilir.', width: 22 },
+        { id: 'b4', answer: 'Execution Plan', accept: ['Execution Plan', 'yürütme planı', 'sorgu planı'], hint: 'SSMS\'te Ctrl+M ile gördüğümüz plan.', explain: 'İstatistik eksikliği büyük tablolarda kötü `Execution Plan` (ör. yanlış Scan/Join) üretir.', width: 17 }
+      ]
+    },
+    {
+      id: 'udf-o3', topic: 'udf', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Inline TVF\'yi JOIN ile Sorgulama — fn_SehirSiparisleri',
+      prompt: 'Belirtilen şehirdeki müşterilerin siparişlerini döndüren Inline TVF\'yi ve <code>JOIN</code> çağrısını doldurun.',
+      template: `CREATE OR ALTER FUNCTION dbo.fn_SehirSiparisleri (@Sehir NVARCHAR(50))
+{{b1}}
+AS
+{{b2}} (
+    SELECT s.SiparisID, m.Ad, m.Soyad, s.SiparisTarihi, s.KargoUcreti
+    FROM dbo.Siparisler s
+    {{b3}} dbo.Musteriler m ON s.MusteriID = m.MusteriID
+    {{b4}} m.Sehir = @Sehir
+);
+GO
+
+SELECT * FROM dbo.fn_SehirSiparisleri(N'Ordu');`,
+      blanks: [
+        { id: 'b1', answer: 'RETURNS TABLE', accept: ['RETURNS TABLE'], hint: 'Inline TVF dönüş bildirimi.', explain: 'Tablo döndüren fonksiyon `RETURNS TABLE` ile tanımlanır.', width: 16 },
+        { id: 'b2', answer: 'RETURN', accept: ['RETURN'], hint: 'Parantez içindeki SELECT\'i döndüren ifade.', explain: 'Inline TVF doğrudan `RETURN (SELECT ...)` yazar.', width: 9 },
+        { id: 'b3', answer: 'INNER JOIN', accept: ['INNER JOIN', 'JOIN'], hint: 'Siparişleri müşteri tablosuyla eşleştir.', explain: 'Sipariş ve müşteri satırları `MusteriID` üzerinden `INNER JOIN` ile bağlanır.', width: 13 },
+        { id: 'b4', answer: 'WHERE', accept: ['WHERE'], hint: 'Şehre göre filtreleyen anahtar kelime.', explain: 'Parametreli filtreleme `WHERE m.Sehir = @Sehir` ile yapılır.', width: 8 }
+      ]
+    },
+    {
+      id: 'udf-z1', topic: 'udf', diff: 'hard', diffLabel: 'Zor', mode: 'sql',
+      title: 'Multi-Statement TVF — fn_MusteriSegmentRaporu',
+      prompt: 'İptal olmayan sipariş harcamasına göre müşterileri <code>VIP</code> / <code>Altın</code> / <code>Standart</code> ayıran Multi-Statement TVF\'yi tamamlayın.',
+      template: `CREATE OR ALTER FUNCTION dbo.fn_MusteriSegmentRaporu ()
+{{b1}} @Rapor TABLE (
+    MusteriID INT,
+    AdSoyad NVARCHAR(101),
+    ToplamHarcama DECIMAL(14,2),
+    Segment NVARCHAR(20)
+)
+AS
+BEGIN
+    {{b2}} (MusteriID, AdSoyad, ToplamHarcama, Segment)
+    SELECT
+        m.MusteriID,
+        m.Ad + N' ' + m.Soyad,
+        ISNULL(SUM(sd.Adet * sd.BirimFiyat), 0),
+        CASE
+            WHEN ISNULL(SUM(sd.Adet * sd.BirimFiyat), 0) >= 50000 THEN N'VIP'
+            WHEN ISNULL(SUM(sd.Adet * sd.BirimFiyat), 0) >= 15000 THEN N'Altın'
+            ELSE N'Standart'
+        END
+    FROM dbo.Musteriler m
+    {{b3}} dbo.Siparisler s ON m.MusteriID = s.MusteriID AND s.Durum <> N'İptal'
+    LEFT JOIN dbo.SiparisDetay sd ON s.SiparisID = sd.SiparisID
+    {{b4}} m.MusteriID, m.Ad, m.Soyad;
+
+    {{b5}};
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'RETURNS', accept: ['RETURNS'], hint: 'Tablo değişkeni tanımından önce gelen kelime.', explain: 'Multi-Statement TVF\'de `RETURNS @Rapor TABLE (...)` ile sütun şeması elle yazılır.', width: 10 },
+        { id: 'b2', answer: 'INSERT INTO @Rapor', accept: ['INSERT INTO @Rapor'], hint: 'Oluşturulan tablo değişkenini dolduran ifade.', explain: 'Tablo değişkeni yereldir; içine `INSERT INTO @Rapor` ile veri doldurulur.', width: 21 },
+        { id: 'b3', answer: 'LEFT JOIN', accept: ['LEFT JOIN', 'LEFT OUTER JOIN'], hint: 'Siparişi olmayan müşterileri de kaybetmemek için JOIN türü.', explain: '`INNER JOIN` siparişi olmayanları siler; hepsi için `LEFT JOIN` gerekir.', width: 12 },
+        { id: 'b4', answer: 'GROUP BY', accept: ['GROUP BY'], hint: 'SUM kullanıldığında müşteri bazlı gruplama.', explain: '`SUM()` ile birlikte seçilen müşteri sütunları `GROUP BY` içinde yazılır.', width: 11 },
+        { id: 'b5', answer: 'RETURN', accept: ['RETURN'], hint: 'En sonda tablo adı yazmadan sadece boş dönüş komutu!', explain: 'Multi-Statement TVF sonunda sadece `RETURN;` yazılır (tablo adı yazılmaz).', width: 9 }
+      ]
+    },
+
+    // ================= 3. INDEX (3K + 3O + 1Z) =================
+    {
+      id: 'idx-k1', topic: 'idx', diff: 'easy', diffLabel: 'Kolay', mode: 'prose',
+      title: 'Index Temel Kavramları (Heap & IO Ölçümü)',
+      prompt: 'Clustered Index, Heap ve SSMS okuma istatistikleriyle ilgili temel boşlukları doldurun.',
+      template: `<ol>
+  <li>Bir tabloda verinin fiziksel sıralamasını belirlediği için en fazla {{b1}} adet Clustered Index bulunabilir.</li>
+  <li>Hiç Clustered Index olmayan tabloya {{b2}} (Yığın) denir ve tüm tablo okunurken planda {{b3}} görülür.</li>
+  <li>RAM üzerinden okunan 8 KB page sayısını görmek için {{b4}}; açılır ve Messages sekmesinde {{b5}} değeri okunur.</li>
+</ol>`,
+      blanks: [
+        { id: 'b1', answer: '1', accept: ['1', 'bir'], hint: 'Veri diske tek bir fiziksel sırayla dizilebilir.', explain: 'Tablo başına en fazla `1` Clustered Index tanımlanabilir.', width: 6 },
+        { id: 'b2', answer: 'Heap', accept: ['Heap', 'Yığın'], hint: 'İngilizce "yığın" kelimesi (4 harf).', explain: 'Clustered Index\'i olmayan tablo `Heap` yapısındadır.', width: 8 },
+        { id: 'b3', answer: 'Table Scan', accept: ['Table Scan'], hint: 'Heap tabloyu baştan sona tarayan plan operatörü.', explain: 'Heap tabloda indeks olmadığında tüm sayfalar taranır: `Table Scan`.', width: 13 },
+        { id: 'b4', answer: 'SET STATISTICS IO ON', accept: ['SET STATISTICS IO ON'], hint: '8 KB page okuma ölçümünü açan komut.', explain: '`SET STATISTICS IO ON;` okuma maliyetini Messages sekmesine yazar.', width: 23 },
+        { id: 'b5', answer: 'logical reads', accept: ['logical reads'], hint: 'RAM (Buffer Pool) üzerinden okunan page sayısı.', explain: 'İndeks optimizasyonunda hedef `logical reads` sayısını minimuma indirmektir.', width: 16 }
+      ]
+    },
+    {
+      id: 'idx-k2', topic: 'idx', diff: 'easy', diffLabel: 'Kolay · Çıkmış Format', isExam: true, mode: 'sql',
+      title: 'Kümelenmiş (Clustered) & Bileşik Index',
+      prompt: 'A) <code>Fatura</code> tablosunda <code>MusteriNo</code> artan ve <code>FaturaTarihi</code> azalan <strong>kümelenmiş</strong> index yazın.<br>B) <code>Urun</code> tablosunda <code>UretimUlkesi</code> için <strong>kümelenmiş</strong> index yazın. <em>(Yazıma dikkat!)</em>',
+      template: `-- A) Fatura: MusteriNo artan, FaturaTarihi azalan kümelenmiş index
+{{b1}} {{b2}} {{b3}} IX_Artan_Azalan
+{{b4}} Fatura (MusteriNo {{b5}}, FaturaTarihi {{b6}});
+
+-- B) Urun: UretimUlkesi kümelenmiş index
+CREATE {{b7}} INDEX IX_UretimUlkesi
+{{b8}} Urun (UretimUlkesi);`,
+      blanks: [
+        { id: 'b1', answer: 'CREATE', accept: ['CREATE'], hint: 'İndeks oluşturma başlangıcı.', explain: 'İndeks oluşturma `CREATE` ile başlar.', width: 9 },
+        { id: 'b2', answer: 'CLUSTERED', accept: ['CLUSTERED'], hint: 'Kümelenmiş — yazılış: C-L-U-S-T-E-R-E-D!', explain: 'Önceki notta `clusetened` yazılmıştı; doğrusu `CLUSTERED` şeklindedir.', width: 12 },
+        { id: 'b3', answer: 'INDEX', accept: ['INDEX'], hint: 'Nesne türü.', explain: '`CREATE CLUSTERED INDEX ...` sözdizimi kullanılır.', width: 8 },
+        { id: 'b4', answer: 'ON', accept: ['ON'], hint: 'İndeks adı ile tablo adı arasına zorunlu kelime!', explain: 'İndeks adından sonra `ON TabloAdi` yazılması zorunludur.', width: 5 },
+        { id: 'b5', answer: 'ASC', accept: ['ASC'], hint: 'Artan (ascending) kısaltması.', explain: 'Artan sıralama `ASC` olarak yazılır.', width: 6 },
+        { id: 'b6', answer: 'DESC', accept: ['DESC'], hint: 'Azalan (descending) — "Desk" değil!', explain: 'Önceki notta `Desk` yazılmıştı; doğrusu `DESC` şeklindedir.', width: 7 },
+        { id: 'b7', answer: 'CLUSTERED', accept: ['CLUSTERED'], hint: 'Kümelenmiş anahtar kelimesi.', explain: 'Kümelenmiş = `CLUSTERED`, kümelenmemiş = `NONCLUSTERED`.', width: 12 },
+        { id: 'b8', answer: 'ON', accept: ['ON'], hint: 'Tablo adından önceki 2 harfli kelime.', explain: '`Urun` tablosundan önce `ON` kelimesi unutulmamalıdır.', width: 5 }
+      ]
+    },
+    {
+      id: 'idx-k3', topic: 'idx', diff: 'easy', diffLabel: 'Kolay', mode: 'sql',
+      title: 'Non-Clustered Index Oluşturma, Listeleme ve Silme',
+      prompt: '<code>KategoriID</code> (FK) sütununa kümelenmemiş index ekleyen, tablodaki indeksleri listeleyen ve silen komutları tamamlayın.',
+      template: `-- Foreign Key sütununa kümelenmemiş index ekle
+CREATE {{b1}} INDEX IX_Urunler_KategoriID
+{{b2}} dbo.Urunler (KategoriID);
+
+-- Tablodaki tüm indeksleri görüntüle
+EXEC {{b3}} 'dbo.Urunler';
+
+-- İndeksi sil
+{{b4}} IX_Urunler_KategoriID {{b5}} dbo.Urunler;`,
+      blanks: [
+        { id: 'b1', answer: 'NONCLUSTERED', accept: ['NONCLUSTERED'], hint: 'Kümelenmemiş index anahtar kelimesi.', explain: 'Ayrı B-Tree dizini için `NONCLUSTERED` kullanılır.', width: 15 },
+        { id: 'b2', answer: 'ON', accept: ['ON'], hint: 'İndeks adı ile tablo adı arasına gelen kelime.', explain: '`ON dbo.Urunler` hangi tabloya eklendiğini belirtir.', width: 5 },
+        { id: 'b3', answer: 'sp_helpindex', accept: ['sp_helpindex'], hint: 'İndeksleri listeleyen sistem prosedürü.', explain: '`EXEC sp_helpindex \'TabloAdi\';` tüm indeksleri ve kolonlarını listeler.', width: 15 },
+        { id: 'b4', answer: 'DROP INDEX', accept: ['DROP INDEX'], hint: 'İndeks silme komutu (2 kelime).', explain: 'İndeksi kaldırmak için `DROP INDEX` kullanılır.', width: 13 },
+        { id: 'b5', answer: 'ON', accept: ['ON'], hint: 'Silme sırasında da tablo adından önce zorunludur.', explain: 'Sözdizimi: `DROP INDEX IndeksAdi ON TabloAdi;`.', width: 5 }
+      ]
+    },
+    {
+      id: 'idx-o1', topic: 'idx', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Covering Index (INCLUDE) ile Key Lookup Sıfırlama',
+      prompt: '<code>MusteriID</code> ve <code>KargoUcreti</code> yüzünden oluşan <strong>Key Lookup</strong> maliyetini sıfırlayan Covering Index\'i doldurun.',
+      template: `-- Hedef sorgu:
+SELECT SiparisID, MusteriID, KargoUcreti
+FROM dbo.Siparisler
+WHERE SiparisTarihi >= DATEADD(DAY, -7, GETDATE());
+
+-- Covering Index: MusteriID ve KargoUcreti yaprak (Leaf) seviyesine eklenir
+CREATE {{b1}} INDEX IX_Siparisler_Tarih_Covering
+{{b2}} dbo.Siparisler (SiparisTarihi {{b3}})
+{{b4}} (MusteriID, KargoUcreti);`,
+      blanks: [
+        { id: 'b1', answer: 'NONCLUSTERED', accept: ['NONCLUSTERED'], hint: 'Kümelenmemiş index türü.', explain: 'Covering Index `NONCLUSTERED` olarak oluşturulur.', width: 15 },
+        { id: 'b2', answer: 'ON', accept: ['ON'], hint: 'Tablo adından önceki zorunlu kelime.', explain: 'İndeksin kurulacağı tablo `ON` ile belirtilir.', width: 5 },
+        { id: 'b3', answer: 'ASC', accept: ['ASC'], hint: 'Tarih artan sıralama.', explain: 'Tarih kolonu artan (`ASC`) sırada dizilir.', width: 6 },
+        { id: 'b4', answer: 'INCLUDE', accept: ['INCLUDE'], hint: 'Sütunları arama ağacına sokmadan yaprağa ekler.', explain: '`INCLUDE` sayesinde sorgu ana tabloya hiç zıplamaz; Key Lookup tamamen kaybolur.', width: 10 }
+      ]
+    },
+    {
+      id: 'idx-o2', topic: 'idx', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'En Sol Kolon Kuralı, Key Lookup ve PK vs. FK',
+      prompt: 'Aşağıdaki bileşik indeks sorgularının Execution Plan çıktılarını ve otomatik indeksleme kurallarını T-SQL yorumları içinde doldurun.',
+      template: `CREATE NONCLUSTERED INDEX IX_Urunler_Kategori_Fiyat
+ON dbo.Urunler (KategoriID, BirimFiyat);
+
+-- 1) İlk kolon filtrede var → Plan: {{b1}}
+SELECT UrunID FROM dbo.Urunler WHERE KategoriID = 1;
+
+-- 2) İlk kolon atlandı → Plan: {{b2}}
+SELECT UrunID FROM dbo.Urunler WHERE BirimFiyat > 5000;
+
+-- 3) İndekste olmayan kolon eklenirse ekstra maliyet: {{b3}}
+SELECT UrunID, StokMiktari FROM dbo.Urunler WHERE KategoriID = 1;
+
+-- 4) Otomatik Clustered Index kurar: {{b4}}
+-- 5) Otomatik indeks KURMAZ (elle eklenir): {{b5}}`,
+      blanks: [
+        { id: 'b1', answer: 'Index Seek', accept: ['Index Seek'], hint: 'B-Tree\'de nokta atışı arama operatörü.', explain: 'En soldaki ilk kolon filtrede olduğu için motor doğrudan hedefe atlar: `Index Seek`.', width: 13 },
+        { id: 'b2', answer: 'Index Scan', accept: ['Index Scan'], hint: 'Tüm yaprak sayfaları baştan sona tarayan operatör.', explain: 'En Sol Kolon Kuralı ihlal edildiğinde ağaçta atlama yapılamaz → `Index Scan`.', width: 13 },
+        { id: 'b3', answer: 'Key Lookup', accept: ['Key Lookup', 'Key Lookup (Clustered)'], hint: 'Pahalı Random I/O sıçramasının adı.', explain: 'Eksik sütunu ana tablodan çekme maliyetine `Key Lookup` denir; `INCLUDE` ile çözülür.', width: 14 },
+        { id: 'b4', answer: 'PRIMARY KEY', accept: ['PRIMARY KEY', 'PK'], hint: 'Birincil anahtar kısıtı.', explain: 'SQL Server `PRIMARY KEY` üzerinde (aksi belirtilmedikçe) otomatik Clustered Index kurar.', width: 14 },
+        { id: 'b5', answer: 'FOREIGN KEY', accept: ['FOREIGN KEY', 'FK'], hint: 'Yabancı anahtar kısıtı.', explain: '`FOREIGN KEY` sütunları otomatik indekslenmez; JOIN hızı için elle Non-Clustered Index eklenir.', width: 14 }
+      ]
+    },
+    {
+      id: 'idx-o3', topic: 'idx', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Unique Index, FILLFACTOR ve İndeks Bakımı',
+      prompt: 'Benzersiz e-posta indeksi, sayfa doluluk oranı ve bakım (hafif / devre dışı / yeniden inşa) komutlarını doldurun.',
+      template: `CREATE {{b1}} NONCLUSTERED INDEX UX_Musteriler_Eposta
+ON dbo.Musteriler (Eposta)
+WHERE Eposta IS NOT NULL;
+
+CREATE NONCLUSTERED INDEX IX_Siparisler_Tarih
+ON dbo.Siparisler (SiparisTarihi)
+WITH ({{b2}} = 80);
+
+-- Hafif (%5-%30) parçalanmada çevrimiçi düzenleme:
+ALTER INDEX IX_Siparisler_Tarih ON dbo.Siparisler {{b3}};
+
+-- Toplu yükleme (ETL) öncesi kapat, sonra sıfırdan inşa et:
+ALTER INDEX IX_Siparisler_Tarih ON dbo.Siparisler {{b4}};
+ALTER INDEX IX_Siparisler_Tarih ON dbo.Siparisler {{b5}};`,
+      blanks: [
+        { id: 'b1', answer: 'UNIQUE', accept: ['UNIQUE'], hint: 'Aynı değerin ikinci kez girilmesini engelleyen kelime.', explain: '`UNIQUE` index benzersizlik garantisi sağlar.', width: 9 },
+        { id: 'b2', answer: 'FILLFACTOR', accept: ['FILLFACTOR'], hint: 'Sayfa doluluk yüzdesini ayarlayan parametre.', explain: '`FILLFACTOR = 80` sayfayı %80 doldurup %20 boşluk bırakarak Page Split\'i azaltır.', width: 13 },
+        { id: 'b3', answer: 'REORGANIZE', accept: ['REORGANIZE'], hint: 'Hafif parçalanma bakımı (z ile).', explain: '%5–%30 parçalanmada çevrimiçi `REORGANIZE` kullanılır.', width: 13 },
+        { id: 'b4', answer: 'DISABLE', accept: ['DISABLE'], hint: 'İndeksi geçici olarak devre dışı bırakma.', explain: 'Milyonluk yükleme öncesi Non-Clustered indeksler `DISABLE` ile kapatılır.', width: 10 },
+        { id: 'b5', answer: 'REBUILD', accept: ['REBUILD'], hint: 'Kapalı veya %30+ parçalanmış indeksi sıfırdan kurma.', explain: 'Ağır parçalanmada ve `DISABLE` sonrası tekrar açmak için `REBUILD` kullanılır.', width: 10 }
+      ]
+    },
+    {
+      id: 'idx-z1', topic: 'idx', diff: 'hard', diffLabel: 'Zor', mode: 'sql',
+      title: 'SARGable Sorgu + Filtered Index',
+      prompt: '<code>YEAR(SiparisTarihi) = 2026</code> sorgusunu indeksi kullanacak hale getirip yalnızca <code>İptal</code> kayıtlarını kapsayan Filtered Index\'i yazın.',
+      template: `-- YANLIŞ: WHERE YEAR(SiparisTarihi) = 2026 AND Durum = N'İptal';
+-- DOĞRU (SARGable aralık sorgusu):
+SELECT SiparisID, MusteriID, SiparisTarihi
+FROM dbo.Siparisler
+WHERE SiparisTarihi {{b1}} '2026-01-01'
+  AND SiparisTarihi {{b2}} '2027-01-01'
+  AND Durum = N'İptal';
+
+-- Filtered Index: sadece ~%10 İptal kayıtları
+{{b3}} IX_Siparisler_Iptal_Filtered
+ON dbo.Siparisler (SiparisTarihi)
+{{b4}} (MusteriID)
+{{b5}} Durum = N'İptal';`,
+      blanks: [
+        { id: 'b1', answer: '>=', accept: ['>='], hint: '2026 başını dahil eden karşılaştırma.', explain: '1 Ocak 2026 00:00 anını dahil etmek için `>=` kullanılır.', width: 6 },
+        { id: 'b2', answer: '<', accept: ['<'], hint: '2027 başını dışarıda bırakan karşılaştırma.', explain: 'Saat/dakika kaybı olmaması için `<= 2026-12-31` yerine `< \'2027-01-01\'` yazılır.', width: 5 },
+        { id: 'b3', answer: 'CREATE NONCLUSTERED INDEX', accept: ['CREATE NONCLUSTERED INDEX'], hint: '3 kelimelik kümelenmemiş indeks oluşturma başlığı.', explain: 'Filtered Index yalnızca `NONCLUSTERED` indekste desteklenir.', width: 27 },
+        { id: 'b4', answer: 'INCLUDE', accept: ['INCLUDE'], hint: 'MusteriID\'yi yaprak seviyesine ekler.', explain: '`INCLUDE (MusteriID)` Key Lookup\'ı sıfırlar.', width: 10 },
+        { id: 'b5', answer: 'WHERE', accept: ['WHERE'], hint: 'Alt küme filtresini tanımlayan kelime.', explain: 'Filtered Index sonundaki `WHERE` koşulu yalnızca eşleşen satırları indeksler.', width: 8 }
+      ]
+    },
+
+    // ================= 4. TRIGGER (3K + 3O + 1Z) =================
+    {
+      id: 'trg-k1', topic: 'trg', diff: 'easy', diffLabel: 'Kolay', mode: 'sql',
+      title: 'Sanal Bellek Tabloları (INSERTED / DELETED)',
+      prompt: 'Her DML sorgusu çalıştığında hangi sanal bellek tablosunun ilgili veriyi tuttuğunu doldurun.',
+      template: `-- 1) INSERT: Yeni satır {{b1}} tablosundadır (DELETED boştur)
+INSERT INTO dbo.Urunler (KategoriID, UrunAdi, BirimFiyat)
+VALUES (1, N'Yeni Ürün', 1500.00);
+
+-- 2) DELETE: Silinen satır {{b2}} tablosundadır (INSERTED boştur)
+DELETE FROM dbo.Urunler WHERE UrunID = 99;
+
+-- 3) UPDATE (UPDATED tablosu YOKTUR!):
+--    Eski hal: {{b3}}  |  Yeni hal: {{b4}}
+UPDATE dbo.Urunler SET BirimFiyat = 1800.00 WHERE UrunID = 1;`,
+      blanks: [
+        { id: 'b1', answer: 'INSERTED', accept: ['INSERTED'], hint: 'Eklenen yeni satırlar.', explain: 'INSERT sonrasında yeni satırlar `INSERTED` sanal tablosuna yazılır.', width: 11 },
+        { id: 'b2', answer: 'DELETED', accept: ['DELETED'], hint: 'Silinen eski satırlar.', explain: 'DELETE sonrasında silinen satırlar `DELETED` sanal tablosundadır.', width: 10 },
+        { id: 'b3', answer: 'DELETED', accept: ['DELETED'], hint: 'Güncelleme öncesi eski değerler.', explain: 'UPDATE işlemi eski satırı `DELETED` tablosunda tutar.', width: 10 },
+        { id: 'b4', answer: 'INSERTED', accept: ['INSERTED'], hint: 'Güncelleme sonrası yeni değerler.', explain: 'UPDATE işlemi yeni satırı `INSERTED` tablosunda tutar.', width: 11 }
+      ]
+    },
+    {
+      id: 'trg-k2', topic: 'trg', diff: 'easy', diffLabel: 'Kolay', mode: 'prose',
+      title: 'AFTER vs. INSTEAD OF & Komut Başına Çalışma',
+      prompt: 'Tetikleyici türleri ve çalışma kurallarındaki boşlukları doldurun.',
+      template: `<ol>
+  <li>Asıl DML işlemi tamamlandıktan sonra çalışan ve yalnızca fiziksel tablolarda tanımlanabilen tür {{b1}} trigger\'dır.</li>
+  <li>Çok tablolu bir <code>VIEW</code> üzerine yalnızca {{b2}} trigger tanımlanabilir.</li>
+  <li>Trigger satır başına değil {{b3}} (statement) başına 1 kez çalışır; bu yüzden <code>JOIN</code> tabanlı yazılmalıdır.</li>
+  <li>Trigger içinde kural ihlali yakalandığında ana sorguyu da iptal etmek için {{b4}}; çalıştırılır.</li>
+</ol>`,
+      blanks: [
+        { id: 'b1', answer: 'AFTER', accept: ['AFTER', 'FOR'], hint: 'Sonradan çalışan trigger türü (`AFTER` / `FOR`).', explain: '`AFTER` (eş anlamlısı `FOR`) asıl DML tamamlandıktan sonra çalışır.', width: 9 },
+        { id: 'b2', answer: 'INSTEAD OF', accept: ['INSTEAD OF'], hint: 'Asıl komutu baypas edip yerine çalışan tür.', explain: 'VIEW üzerine `AFTER` trigger yasaktır; sadece `INSTEAD OF` izinlidir.', width: 13 },
+        { id: 'b3', answer: 'komut', accept: ['komut', 'statement', 'sorgu'], hint: '50 satırlık UPDATE tek trigger çağrısı üretir.', explain: 'Trigger satır değil komut (`statement`) başına çalışır.', width: 11 },
+        { id: 'b4', answer: 'ROLLBACK TRANSACTION', accept: ['ROLLBACK TRANSACTION', 'ROLLBACK TRAN', 'ROLLBACK'], hint: 'Tüm işlemi geri alan komut.', explain: 'Trigger ana sorguyla aynı transaction içindedir; `ROLLBACK TRANSACTION` hepsini iptal eder.', width: 22 }
+      ]
+    },
+    {
+      id: 'trg-k3', topic: 'trg', diff: 'easy', diffLabel: 'Kolay', mode: 'sql',
+      title: 'Trigger Yönetimi (Kapat, Aç, Sil, Listele)',
+      prompt: 'Bir tetikleyiciyi geçici kapatma, açma, silme ve tüm trigger\'ları listeleme komutlarını tamamlayın.',
+      template: `-- Veritabanındaki tablo trigger'larını listele
+SELECT name, OBJECT_NAME(parent_id) AS TabloAdi
+FROM {{b1}}
+WHERE parent_id > 0;
+
+-- Geçici olarak devre dışı bırak / tekrar etkinleştir
+{{b2}} dbo.trg_UrunSoftDelete ON dbo.Urunler;
+{{b3}} dbo.trg_UrunSoftDelete ON dbo.Urunler;
+
+-- Kalıcı olarak sil
+{{b4}} IF EXISTS dbo.trg_UrunSoftDelete;`,
+      blanks: [
+        { id: 'b1', answer: 'sys.triggers', accept: ['sys.triggers'], hint: 'Tetikleyicilerin tutulduğu sistem görünümü.', explain: 'Tüm trigger\'lar `sys.triggers` sistem kataloğundan listelenir.', width: 15 },
+        { id: 'b2', answer: 'DISABLE TRIGGER', accept: ['DISABLE TRIGGER'], hint: 'Silmeden geçici kapatma komutu.', explain: '`DISABLE TRIGGER Ad ON Tablo;` tetikleyiciyi geçici durdurur.', width: 18 },
+        { id: 'b3', answer: 'ENABLE TRIGGER', accept: ['ENABLE TRIGGER'], hint: 'Tekrar aktif etme komutu.', explain: '`ENABLE TRIGGER Ad ON Tablo;` tetikleyiciyi yeniden açar.', width: 17 },
+        { id: 'b4', answer: 'DROP TRIGGER', accept: ['DROP TRIGGER'], hint: 'Tetikleyiciyi kalıcı silen komut.', explain: 'Kalıcı kaldırmak için `DROP TRIGGER` kullanılır.', width: 15 }
+      ]
+    },
+    {
+      id: 'trg-o1', topic: 'trg', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Audit Log — AFTER UPDATE (Fiyat Denetimi)',
+      prompt: '<code>BirimFiyat</code> gerçekten değiştiğinde eski/yeni fiyatı ve kullanıcıyı <code>UrunFiyatLog</code> tablosuna yazan trigger\'ı doldurun.',
+      template: `CREATE OR ALTER TRIGGER dbo.trg_UrunFiyatDenetim
+ON dbo.Urunler
+{{b1}}
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF {{b2}}
+    BEGIN
+        INSERT INTO dbo.UrunFiyatLog
+            (UrunID, EskiFiyat, YeniFiyat, DegistirenKullanici)
+        SELECT i.UrunID, d.BirimFiyat, i.BirimFiyat, {{b3}}
+        FROM {{b4}} i
+        INNER JOIN {{b5}} d ON i.UrunID = d.UrunID
+        WHERE i.BirimFiyat {{b6}} d.BirimFiyat;
+    END;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'AFTER UPDATE', accept: ['AFTER UPDATE', 'FOR UPDATE'], hint: 'Güncelleme sonrasında çalışan trigger tipi ve olayı.', explain: 'Fiyat güncellemesi sonrası log yazmak için `AFTER UPDATE` (veya `FOR UPDATE`) kullanılır.', width: 15 },
+        { id: 'b2', answer: 'UPDATE(BirimFiyat)', accept: ['UPDATE(BirimFiyat)'], hint: 'İlgili kolon güncellendi mi kontrol fonksiyonu.', explain: '`IF UPDATE(BirimFiyat)` yalnızca fiyat sütunu etkilendiğinde çalışır.', width: 21 },
+        { id: 'b3', answer: 'SUSER_SNAME()', accept: ['SUSER_SNAME()'], hint: 'Oturum açan SQL/Windows kullanıcı adı fonksiyonu.', explain: '`SUSER_SNAME()` değişikliği yapan kullanıcı adını döndürür.', width: 16 },
+        { id: 'b4', answer: 'INSERTED', accept: ['INSERTED'], hint: 'Yeni fiyatı (`i.BirimFiyat`) tutan sanal tablo.', explain: 'Güncellenen yeni satırlar `INSERTED` içindedir.', width: 11 },
+        { id: 'b5', answer: 'DELETED', accept: ['DELETED'], hint: 'Eski fiyatı (`d.BirimFiyat`) tutan sanal tablo.', explain: 'Değişmeden önceki eski satırlar `DELETED` içindedir.', width: 10 },
+        { id: 'b6', answer: '<>', accept: ['<>', '!='], hint: 'Fiyat gerçekten farklı mı (eşit değil)?', explain: 'Aynı fiyatın tekrar yazılmasını loglamamak için `<>` (veya `!=`) kontrolü yapılır.', width: 5 }
+      ]
+    },
+    {
+      id: 'trg-o2', topic: 'trg', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Soft-Delete — INSTEAD OF DELETE',
+      prompt: '<code>dbo.Urunler</code> tablosundan fiziksel silme yapıldığında kaydı silmeyip <code>AktifMi = 0</code> yapan trigger\'ı doldurun.',
+      template: `{{b1}} dbo.trg_UrunSoftDelete
+{{b2}} dbo.Urunler
+{{b3}}
+AS
+BEGIN
+    SET NOCOUNT ON;
+    {{b4}} u
+    SET u.AktifMi = 0
+    FROM dbo.Urunler u
+    INNER JOIN {{b5}} d ON u.UrunID = d.UrunID;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'CREATE OR ALTER TRIGGER', accept: ['CREATE OR ALTER TRIGGER', 'CREATE TRIGGER'], hint: 'Tetikleyici oluşturma başlığı.', explain: 'Trigger `CREATE OR ALTER TRIGGER` (veya `CREATE TRIGGER`) ile tanımlanır.', width: 25 },
+        { id: 'b2', answer: 'ON', accept: ['ON'], hint: 'Tablo adından önceki zorunlu kelime.', explain: 'Bağlanılan tablo `ON dbo.Urunler` ile belirtilir.', width: 5 },
+        { id: 'b3', answer: 'INSTEAD OF DELETE', accept: ['INSTEAD OF DELETE'], hint: 'Fiziksel DELETE komutunu baypas edip yerine çalışır.', explain: 'Soft-Delete için asıl silmeyi engelleyen `INSTEAD OF DELETE` kullanılır.', width: 20 },
+        { id: 'b4', answer: 'UPDATE', accept: ['UPDATE'], hint: 'Silmek yerine pasife çeken DML komutu.', explain: 'Kayıt diskten silinmez, `UPDATE u SET u.AktifMi = 0` ile pasife alınır.', width: 9 },
+        { id: 'b5', answer: 'DELETED', accept: ['DELETED'], hint: 'Silinmek istenen satırların ID\'lerini tutan sanal tablo.', explain: 'DELETE sırasında `INSERTED` boştur; silinmek istenenler `DELETED` içindedir.', width: 10 }
+      ]
+    },
+    {
+      id: 'trg-o3', topic: 'trg', diff: 'med', diffLabel: 'Orta · Çıkmış Format', isExam: true, mode: 'sql',
+      title: 'Fakülte Kuralı Trigger\'ı (Derslik / Öğretim Üyesi)',
+      prompt: 'Öğretim üyeleri yalnızca kendi sorumlu oldukları fakülteye ait derslerde görevlendirilebilir. Önceki sınavdaki kalıbı doldurun.',
+      template: `{{b1}} trigger_23
+{{b2}} Derslik
+{{b3}} {{b4}}
+AS
+BEGIN
+    {{b5}} (
+        SELECT 1
+        FROM {{b6}} I
+        JOIN ogretimUyesi GV
+            ON I.ogretimUyesiKodu = GV.ogretimUyesiKodu
+        JOIN Ders MH ON MH.DersKodu = I.DersKodu
+        WHERE MH.FakulteKodu {{b7}} GV.FakulteKodu
+    )
+    BEGIN
+        {{b8}} ('Yalnızca kendi fakültelerinde görev alabilirler!', 16, 1);
+        {{b9}};
+    END;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'CREATE TRIGGER', accept: ['CREATE TRIGGER', 'CREATE OR ALTER TRIGGER'], hint: 'Tetikleyici oluşturma başlığı.', explain: 'Trigger `CREATE TRIGGER` ile tanımlanır (tire değil alt çizgi: `trigger_23`).', width: 17 },
+        { id: 'b2', answer: 'ON', accept: ['ON'], hint: 'Bağlı tablodan önceki kelime.', explain: 'Tetikleyicinin izlediği tablo `ON Derslik` ile belirtilir.', width: 5 },
+        { id: 'b3', answer: 'FOR', accept: ['FOR', 'AFTER'], hint: 'İşlemden sonra (`FOR` veya `AFTER`).', explain: 'T-SQL\'de `FOR` ve `AFTER` eş anlamlıdır.', width: 7 },
+        { id: 'b4', answer: 'INSERT, UPDATE', accept: ['INSERT, UPDATE', 'INSERT,UPDATE', 'UPDATE, INSERT', 'UPDATE,INSERT'], hint: 'Hem ekleme hem güncelleme olayı.', explain: 'Görevlendirme ekleme ve değiştirme birlikte yakalanmalıdır.', width: 17 },
+        { id: 'b5', answer: 'IF EXISTS', accept: ['IF EXISTS'], hint: 'Kuralı bozan satır var mı?', explain: 'Alt sorgu satır döndürürse `IF EXISTS` bloğu hatayla işlemi iptal eder.', width: 12 },
+        { id: 'b6', answer: 'INSERTED', accept: ['INSERTED'], hint: 'Yeni eklenen/güncellenen satırların tablosu.', explain: 'INSERT ve UPDATE sonrası yeni satırlar `INSERTED` tablosundadır.', width: 11 },
+        { id: 'b7', answer: '<>', accept: ['<>', '!='], hint: 'Fakülte kodları eşit değil mi?', explain: 'Farklı fakülte kontrolü `<>` (veya `!=`) ile yapılır.', width: 5 },
+        { id: 'b8', answer: 'RAISERROR', accept: ['RAISERROR'], hint: 'Mesaj, 16, 1 alan hata komutu.', explain: '`RAISERROR(\'...\', 16, 1)` hata mesajını üretir.', width: 12 },
+        { id: 'b9', answer: 'ROLLBACK TRANSACTION', accept: ['ROLLBACK TRANSACTION', 'ROLLBACK TRAN', 'ROLLBACK'], hint: 'Tüm işlemi geri alır.', explain: '`ROLLBACK TRANSACTION;` ana INSERT/UPDATE dahil her şeyi iptal eder.', width: 22 }
+      ]
+    },
+    {
+      id: 'trg-z1', topic: 'trg', diff: 'hard', diffLabel: 'Zor', mode: 'sql',
+      title: 'Toplu Satış Stok Kontrolü (GROUP BY Set-Based)',
+      prompt: 'Tek <code>INSERT</code> içinde aynı üründen birden fazla satır gelse bile stoğu toplam adet üzerinden kontrol eden trigger\'ı tamamlayın.',
+      template: `CREATE OR ALTER TRIGGER dbo.trg_SiparisDetay_StokDus
+ON dbo.SiparisDetay
+{{b1}}
+AS
+BEGIN
+    SET NOCOUNT ON;
+    ;WITH Satilan AS (
+        SELECT UrunID, SUM(Adet) AS ToplamAdet
+        FROM INSERTED
+        {{b2}} UrunID
+    )
+    SELECT 1
+    FROM dbo.Urunler u
+    INNER JOIN Satilan s ON u.UrunID = s.UrunID
+    WHERE u.StokMiktari < s.ToplamAdet;
+
+    IF {{b3}} > 0
+    BEGIN
+        {{b4}}(N'Yetersiz stok! Tüm sipariş işlemi geri alındı.', 16, 1);
+        {{b5}};
+        RETURN;
+    END;
+
+    ;WITH Satilan AS (
+        SELECT UrunID, SUM(Adet) AS ToplamAdet
+        FROM INSERTED
+        GROUP BY UrunID
+    )
+    {{b6}} u SET u.StokMiktari = u.StokMiktari - s.ToplamAdet
+    FROM dbo.Urunler u INNER JOIN Satilan s ON u.UrunID = s.UrunID;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'AFTER INSERT', accept: ['AFTER INSERT', 'FOR INSERT'], hint: 'Sipariş detayı eklendikten sonra çalışan tetikleyici.', explain: 'Satış satırı eklendikten sonra stok düşümü için `AFTER INSERT` kullanılır.', width: 15 },
+        { id: 'b2', answer: 'GROUP BY', accept: ['GROUP BY'], hint: 'Aynı UrunID satırlarını toplamak için.', explain: 'Aynı ürünün birden çok satırda gelmesi halinde `SUM(Adet)` için `GROUP BY UrunID` şarttır.', width: 11 },
+        { id: 'b3', answer: '@@ROWCOUNT', accept: ['@@ROWCOUNT'], hint: 'Bir önceki SELECT\'in döndürdüğü satır sayısı.', explain: '`@@ROWCOUNT > 0` yetersiz stoklu en az bir ürün bulunduğunu gösterir.', width: 13 },
+        { id: 'b4', answer: 'RAISERROR', accept: ['RAISERROR'], hint: 'Kullanıcıya hata mesajı üreten komut.', explain: 'Rollback öncesi neden `RAISERROR(..., 16, 1)` ile bildirilir.', width: 12 },
+        { id: 'b5', answer: 'ROLLBACK TRANSACTION', accept: ['ROLLBACK TRANSACTION', 'ROLLBACK TRAN', 'ROLLBACK'], hint: 'Siparişi tamamen geri alan komut.', explain: '`ROLLBACK TRANSACTION` ana INSERT dahil her şeyi geri alır.', width: 22 },
+        { id: 'b6', answer: 'UPDATE', accept: ['UPDATE'], hint: 'Stok yeterliyse stoğu düşen DML komutu.', explain: 'Satılan toplam adet `UPDATE u SET u.StokMiktari = ...` ile stoktan düşülür.', width: 9 }
+      ]
+    },
+
+    // ================= 5. TRANSACTION (3K + 3O + 1Z) =================
+    {
+      id: 'trn-k1', topic: 'trn', diff: 'easy', diffLabel: 'Kolay', mode: 'prose',
+      title: 'ACID İlkeleri',
+      prompt: 'Transaction güvenliğinin 4 temel ilkesini (ACID) doldurun.',
+      template: `<ul>
+  <li><strong>A — {{b1}}:</strong> Ya hep ya hiç; tüm adımlar birlikte tamamlanır ya da hiçbiri yapılmamış gibi geri alınır.</li>
+  <li><strong>C — {{b2}}:</strong> İşlem öncesi ve sonrası tüm kısıtlar (PK/FK/CHECK) ve bakiye dengesi korunur.</li>
+  <li><strong>I — {{b3}}:</strong> Eşzamanlı işlemler birbirinin henüz onaylanmamış ara verisini göremez.</li>
+  <li><strong>D — {{b4}}:</strong> COMMIT sonrası elektrik kesilse bile veri kalıcıdır.</li>
+</ul>`,
+      blanks: [
+        { id: 'b1', answer: 'Atomicity', accept: ['Atomicity', 'Bölünmezlik'], hint: 'A harfi — bölünmezlik.', explain: '`Atomicity`: işlem tek parça halinde tamamlanır veya tümden geri alınır.', width: 13 },
+        { id: 'b2', answer: 'Consistency', accept: ['Consistency', 'Tutarlılık'], hint: 'C harfi — tutarlılık.', explain: '`Consistency`: bütünlük kuralları ve bakiye dengesi korunur.', width: 14 },
+        { id: 'b3', answer: 'Isolation', accept: ['Isolation', 'Yalıtım'], hint: 'I harfi — yalıtım.', explain: '`Isolation`: paralel işlemler birbirinin ara verisini görmez.', width: 12 },
+        { id: 'b4', answer: 'Durability', accept: ['Durability', 'Kalıcılık'], hint: 'D harfi — kalıcılık.', explain: '`Durability`: onaylanan veri Transaction Log sayesinde kaybolmaz.', width: 13 }
+      ]
+    },
+    {
+      id: 'trn-k2', topic: 'trn', diff: 'easy', diffLabel: 'Kolay', mode: 'sql',
+      title: 'Temel Transaction Yaşam Döngüsü & .ldf Log',
+      prompt: 'Toplu INSERT işlemini tek transaction içinde başlatıp onaylayan temel komutları ve kalıcılık dosyasını tamamlayın.',
+      template: `-- İşlemi başlat (onaylanana kadar geçicidir)
+{{b1}};
+
+INSERT INTO dbo.Kategoriler (KategoriAdi) VALUES (N'Yazılım');
+INSERT INTO dbo.Kategoriler (KategoriAdi) VALUES (N'Aksesuar');
+
+-- Her şey yolundaysa kalıcı olarak onayla ({{b2}} log dosyasına yazılır):
+{{b3}};
+
+-- Bir hata olsaydı hepsini geri al:
+-- {{b4}};`,
+      blanks: [
+        { id: 'b1', answer: 'BEGIN TRANSACTION', accept: ['BEGIN TRANSACTION', 'BEGIN TRAN'], hint: 'Transaction başlatma komutu.', explain: 'İşlem bloğu `BEGIN TRANSACTION` (kısa `BEGIN TRAN`) ile açılır.', width: 20 },
+        { id: 'b2', answer: '.ldf', accept: ['.ldf', 'ldf'], hint: 'SQL Server Transaction Log dosya uzantısı.', explain: 'Durability ilkesi SQL Server\'da `.ldf` (Write-Ahead Log) dosyasıyla sağlanır.', width: 7 },
+        { id: 'b3', answer: 'COMMIT TRANSACTION', accept: ['COMMIT TRANSACTION', 'COMMIT TRAN', 'COMMIT'], hint: 'Değişiklikleri kalıcı olarak onaylayan komut.', explain: '`COMMIT TRANSACTION` işlemleri veritabanına kalıcı olarak mühürler.', width: 21 },
+        { id: 'b4', answer: 'ROLLBACK TRANSACTION', accept: ['ROLLBACK TRANSACTION', 'ROLLBACK TRAN', 'ROLLBACK'], hint: 'Tüm adımları geri alan komut.', explain: 'Hata durumunda `ROLLBACK TRANSACTION` yapılmış tüm değişiklikleri geri alır.', width: 22 }
+      ]
+    },
+    {
+      id: 'trn-k3', topic: 'trn', diff: 'easy', diffLabel: 'Kolay', mode: 'sql',
+      title: 'XACT_STATE() ve Error 3903 Koruması',
+      prompt: '<code>CATCH</code> bloğundaki güvenli geri alma kontrolünü ve <code>XACT_STATE()</code> dönüş değerlerini doldurun.',
+      template: `BEGIN CATCH
+    -- Aktif/commit edilebilir: {{b2}}
+    -- Ölümcül hata (yalnızca ROLLBACK): {{b3}}
+    -- Açık transaction yok (Error 3903 riski!): {{b4}}
+    IF {{b1}} <> 0
+        {{b5}};
+    THROW;
+END CATCH;`,
+      blanks: [
+        { id: 'b1', answer: 'XACT_STATE()', accept: ['XACT_STATE()'], hint: 'Aktif transaction durumunu döndüren fonksiyon.', explain: '`XACT_STATE() <> 0` yalnızca geri alınabilir bir transaction varken rollback yapılmasını garantiler.', width: 15 },
+        { id: 'b2', answer: '1', accept: ['1'], hint: 'Sağlıklı/aktif transaction sayısı.', explain: '`1` = commit edilebilir aktif transaction.', width: 5 },
+        { id: 'b3', answer: '-1', accept: ['-1'], hint: 'Uncommittable (ölümcül hata) değeri.', explain: '`-1` = commit edilemez, sadece `ROLLBACK` yapılabilir.', width: 5 },
+        { id: 'b4', answer: '0', accept: ['0'], hint: 'Açık transaction yok.', explain: '`0` = açık transaction yok; `ROLLBACK` çağrılırsa Error 3903 verir.', width: 5 },
+        { id: 'b5', answer: 'ROLLBACK TRANSACTION', accept: ['ROLLBACK TRANSACTION', 'ROLLBACK TRAN', 'ROLLBACK'], hint: 'İşlemi geri alma komutu.', explain: 'Hata anında aktif veya askıda kalmış işlem `ROLLBACK TRANSACTION` ile kapatılır.', width: 22 }
+      ]
+    },
+    {
+      id: 'trn-o1', topic: 'trn', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Dirty Read ve İzolasyon Seviyeleri',
+      prompt: 'Henüz onaylanmamış veriyi okumaya izin veren T-SQL ayarını, tablo ipucunu ve anomali adını doldurun.',
+      template: `-- Henüz COMMIT edilmemiş veriyi okumaya {{b1}} denir.
+-- 1) Oturum düzeyinde izin veren en gevşek izolasyon seviyesi:
+SET TRANSACTION ISOLATION LEVEL {{b2}};
+
+-- 2) Tablo düzeyinde kilitleri yok sayan tehlikeli ipucu:
+SELECT MusteriID, Bakiye
+FROM dbo.Musteriler {{b3}};
+
+-- Diğer işlem sonradan {{b4}} yaparsa okunan veri geçersiz olur!`,
+      blanks: [
+        { id: 'b1', answer: 'Dirty Read', accept: ['Dirty Read', 'Kirli Okuma'], hint: 'İngilizce "kirli okuma" terimi.', explain: 'Onaylanmamış geçici veriyi okuma hatasına `Dirty Read` denir.', width: 14 },
+        { id: 'b2', answer: 'READ UNCOMMITTED', accept: ['READ UNCOMMITTED'], hint: 'En gevşek izolasyon seviyesi.', explain: '`READ UNCOMMITTED` paylaşımlı kilit almadığı için kirli veriyi okuyabilir.', width: 20 },
+        { id: 'b3', answer: 'WITH (NOLOCK)', accept: ['WITH (NOLOCK)', 'NOLOCK'], hint: 'Kilitleri yok sayan tablo ipucu.', explain: '`WITH (NOLOCK)` finansal ekranlarda tehlikeli Dirty Read riski doğurur.', width: 16 },
+        { id: 'b4', answer: 'ROLLBACK', accept: ['ROLLBACK', 'ROLLBACK TRANSACTION', 'ROLLBACK TRAN'], hint: 'Diğer işlemin iptal olması.', explain: 'İlk işlem `ROLLBACK` yaptığında okunan değer hiç var olmamış sayılır.', width: 12 }
+      ]
+    },
+    {
+      id: 'trn-o2', topic: 'trn', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'İç İçe (Nested) Transaction & @@TRANCOUNT',
+      prompt: 'İç içe 2 transaction açıldığında sayaç değişkeninin değerlerini ve dıştaki <code>ROLLBACK</code> sonucunu doldurun.',
+      template: `BEGIN TRANSACTION;        -- Açık tran sayacı ({{b1}}) = 1
+    BEGIN TRANSACTION;    -- @@TRANCOUNT = 2
+        INSERT INTO dbo.Kategoriler (KategoriAdi) VALUES (N'Test');
+    COMMIT TRANSACTION;   -- Diske yazmaz! @@TRANCOUNT = {{b2}}
+ROLLBACK TRANSACTION;     -- @@TRANCOUNT = {{b3}}, ekleme {{b4}} alınır`,
+      blanks: [
+        { id: 'b1', answer: '@@TRANCOUNT', accept: ['@@TRANCOUNT'], hint: 'İç içe transaction sayacı (`@@` ile başlar).', explain: '`@@TRANCOUNT` her `BEGIN TRAN` ile +1 artar, her `COMMIT` ile -1 azalır.', width: 14 },
+        { id: 'b2', answer: '1', accept: ['1', 'bir'], hint: '2\'den 1 düştüğünde kalan değer.', explain: 'İçerideki `COMMIT` yalnızca sayacı 2\'den `1`\'e düşürür; veri hâlâ dıştaki işleme bağlıdır.', width: 5 },
+        { id: 'b3', answer: '0', accept: ['0', 'sıfır'], hint: 'Dıştaki ROLLBACK tüm sayacı sıfırlar.', explain: 'Dıştaki `ROLLBACK` tüm transaction ağacını kapatır → `@@TRANCOUNT = 0`.', width: 5 },
+        { id: 'b4', answer: 'geri', accept: ['geri', 'iptal'], hint: 'İçerideki COMMIT bile kurtulamaz.', explain: 'En dıştaki rollback bütün iç işlemleri de tamamen geri alır.', width: 8 }
+      ]
+    },
+    {
+      id: 'trn-o3', topic: 'trn', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Kilit Türleri (S / X / UPDLOCK) ve Deadlock',
+      prompt: 'T-SQL kilit mekanizması ve Deadlock önleme kurallarındaki boşlukları doldurun.',
+      template: `-- Okuma kilidi (S): {{b1}}  |  Yazma kilidi (X): {{b2}}
+BEGIN TRANSACTION;
+
+-- Race condition önlemek için güncelleme niyetiyle okuma kilidi:
+SELECT Bakiye
+FROM dbo.Musteriler WITH ({{b3}}, ROWLOCK)
+WHERE MusteriID = 1;
+
+-- Ters sırayla kilitleme Deadlock üretir -> Hata kodu: {{b4}}
+-- Önlem: Satırları daima {{b5}} ID sırasıyla kilitle!`,
+      blanks: [
+        { id: 'b1', answer: 'Shared', accept: ['Shared', 'Paylaşımlı'], hint: 'Parantezde (S) olan okuma kilidi.', explain: '`Shared (S)` kilidi aynı anda birden fazla okumaya izin verir.', width: 10 },
+        { id: 'b2', answer: 'Exclusive', accept: ['Exclusive', 'Özel', 'Dışlayıcı'], hint: 'Parantezde (X) olan yazma kilidi.', explain: '`Exclusive (X)` kilidi başka işlemlerin o satırı değiştirmesini engeller.', width: 12 },
+        { id: 'b3', answer: 'UPDLOCK', accept: ['UPDLOCK', 'WITH (UPDLOCK)'], hint: 'Güncelleme niyetiyle okuma kilidi.', explain: '`UPDLOCK` race condition\'ı önler; satırı güncelleme aşamasına kadar ayırır.', width: 11 },
+        { id: 'b4', answer: '1205', accept: ['1205'], hint: '4 haneli klasik SQL Server Deadlock hata numarası.', explain: 'Deadlock kurbanına SQL Server `Error 1205` döndürür.', width: 8 },
+        { id: 'b5', answer: 'artan', accept: ['artan', 'ascending', 'küçükten büyüğe', 'asc'], hint: '1→2 ve 2→1 çatışmasını önleyen sabit yön.', explain: 'Tüm işlemler küçük ID\'den büyük ID\'ye kilitlerse döngüsel bekleme (Deadlock) önlenir.', width: 11 }
+      ]
+    },
+    {
+      id: 'trn-z1', topic: 'trn', diff: 'hard', diffLabel: 'Zor', mode: 'sql',
+      title: 'Güvenli Bakiye Transferi — usp_GuvenliTransfer',
+      prompt: 'Yarış durumunu ve yarım kalan para transferlerini önleyen üretim kalitesindeki prosedürün boşluklarını doldurun.',
+      template: `CREATE OR ALTER PROCEDURE dbo.usp_GuvenliTransfer
+    @GonderenID INT, @AliciID INT, @Tutar DECIMAL(12,2)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    {{b1}};
+    IF @Tutar <= 0 OR @GonderenID = @AliciID
+    BEGIN
+        RAISERROR(N'Geçersiz transfer parametresi!', 16, 1);
+        RETURN;
+    END;
+
+    {{b2}}
+        {{b3}};
+        DECLARE @Bakiye DECIMAL(12,2);
+
+        SELECT @Bakiye = Bakiye
+        FROM dbo.Musteriler WITH ({{b4}})
+        WHERE MusteriID = @GonderenID;
+
+        IF @Bakiye IS NULL {{b5}} 51001, N'Gönderen bulunamadı!', 1;
+        IF @Bakiye < @Tutar THROW 51002, N'Yetersiz bakiye!', 1;
+
+        UPDATE dbo.Musteriler
+        SET Bakiye = Bakiye - @Tutar
+        WHERE MusteriID = @GonderenID;
+        UPDATE dbo.Musteriler
+        SET Bakiye = Bakiye + @Tutar
+        WHERE MusteriID = @AliciID;
+        IF {{b6}} = 0 THROW 51003, N'Alıcı bulunamadı!', 1;
+
+        {{b7}};
+    END TRY
+    {{b8}}
+        IF {{b9}} <> 0 {{b10}};
+        {{b11}};
+    END CATCH;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'SET XACT_ABORT ON', accept: ['SET XACT_ABORT ON'], hint: 'Ölümcül hatada otomatik rollback ayarı.', explain: '`SET XACT_ABORT ON` çalışma zamanı hatasında işlemi askıda bırakmadan geri alınmaya zorlar.', width: 20 },
+        { id: 'b2', answer: 'BEGIN TRY', accept: ['BEGIN TRY'], hint: 'Hata korumalı bloğun başı.', explain: 'Transaction gövdesi `BEGIN TRY ... END TRY` içine yazılır.', width: 12 },
+        { id: 'b3', answer: 'BEGIN TRANSACTION', accept: ['BEGIN TRANSACTION', 'BEGIN TRAN'], hint: 'Atomik işlemi başlatan komut.', explain: 'İki UPDATE\'in tek bütün olması için `BEGIN TRANSACTION` açılır.', width: 20 },
+        { id: 'b4', answer: 'UPDLOCK, ROWLOCK', accept: ['UPDLOCK, ROWLOCK', 'UPDLOCK,ROWLOCK', 'ROWLOCK, UPDLOCK', 'ROWLOCK,UPDLOCK'], hint: 'Satır düzeyinde güncelleme kilidi (2 ipucu).', explain: '`WITH (UPDLOCK, ROWLOCK)` race condition\'ı önleyip sadece hedef satırı kilitler.', width: 20 },
+        { id: 'b5', answer: 'THROW', accept: ['THROW'], hint: '51001 hatasını fırlatan komut.', explain: '`THROW 51001, N\'...\', 1;` kontrolü doğrudan `CATCH` bloğuna aktarır.', width: 8 },
+        { id: 'b6', answer: '@@ROWCOUNT', accept: ['@@ROWCOUNT'], hint: 'Alıcı UPDATE\'inin etkilediği satır sayısı.', explain: '`@@ROWCOUNT = 0` alıcının bulunamadığını gösterir; gönderenin parası geri alınmalıdır.', width: 13 },
+        { id: 'b7', answer: 'COMMIT TRANSACTION', accept: ['COMMIT TRANSACTION', 'COMMIT TRAN', 'COMMIT'], hint: 'Başarılı transferi kalıcı olarak onaylar.', explain: 'İki UPDATE de sorunsuzsa `COMMIT TRANSACTION` ile değişiklik kalıcı olur.', width: 21 },
+        { id: 'b8', answer: 'BEGIN CATCH', accept: ['BEGIN CATCH'], hint: 'Hata yakalama bloğu başı.', explain: 'Hatalar ve `THROW` burada yakalanır.', width: 14 },
+        { id: 'b9', answer: 'XACT_STATE()', accept: ['XACT_STATE()'], hint: 'Error 3903 önleyen durum kontrol fonksiyonu.', explain: '`XACT_STATE() <> 0` açık/askıda bir transaction bulunduğunu doğrular.', width: 15 },
+        { id: 'b10', answer: 'ROLLBACK TRANSACTION', accept: ['ROLLBACK TRANSACTION', 'ROLLBACK TRAN', 'ROLLBACK'], hint: 'Hata anında işlemi geri alır.', explain: 'Açık işlem varsa `ROLLBACK TRANSACTION` her şeyi iptal eder.', width: 22 },
+        { id: 'b11', answer: 'THROW', accept: ['THROW'], hint: 'Hatayı çağırana aynen yeniden iletir.', explain: 'Parametresiz `THROW;` orijinal hata bilgisini üst katmana aktarır.', width: 8 }
+      ]
+    }
+  ];
+
+  const TOPIC_MAP = Object.fromEntries(TOPICS.map(t => [t.id, t]));
+  const QUESTION_MAP = Object.fromEntries(QUESTIONS.map(q => [q.id, q]));
+
+  let state = loadState();
+  let lastFocusedBeforeModal = null;
+
+  function defaultState() {
+    return {
+      values: {},
+      status: {},
+      readLessons: {},
+      topicSubView: {},
+      mixOrder: shuffleArray(QUESTIONS.map(q => q.id)),
+      mixOnlyWeak: false,
+      mixDiff: 'all',
+      activeTab: 'sp'
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return defaultState();
+      const base = defaultState();
+      return {
+        values: (parsed.values && typeof parsed.values === 'object') ? parsed.values : {},
+        status: (parsed.status && typeof parsed.status === 'object') ? parsed.status : {},
+        readLessons: (parsed.readLessons && typeof parsed.readLessons === 'object') ? parsed.readLessons : {},
+        topicSubView: (parsed.topicSubView && typeof parsed.topicSubView === 'object') ? parsed.topicSubView : {},
+        mixOrder: Array.isArray(parsed.mixOrder) && parsed.mixOrder.length === QUESTIONS.length
+          ? parsed.mixOrder.filter(id => QUESTION_MAP[id])
+          : base.mixOrder,
+        mixOnlyWeak: Boolean(parsed.mixOnlyWeak),
+        mixDiff: ['all', 'easy', 'med', 'hard'].includes(parsed.mixDiff) ? parsed.mixDiff : 'all',
+        activeTab: (parsed.activeTab === 'mix' || TOPIC_MAP[parsed.activeTab]) ? parsed.activeTab : 'sp'
+      };
+    } catch (err) {
+      console.warn('localStorage okunamadı, varsayılan durum kullanılıyor:', err);
+      return defaultState();
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (err) {
+      console.warn('localStorage kaydedilemedi:', err);
+    }
+  }
+
+  function shuffleArray(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  }
+
+  function bKey(qId, bId) {
+    return `${qId}::${bId}`;
+  }
+
+  function getSubView(topicId) {
+    const explicit = state.topicSubView[topicId];
+    if (explicit === 'lesson' || explicit === 'tests') return explicit;
+    return state.readLessons[topicId] ? 'tests' : 'lesson';
+  }
+
+  function normalizeAnswer(str) {
+    return String(str || '')
+      .trim()
+      .replace(/İ/g, 'i')
+      .replace(/I/g, 'i')
+      .replace(/ı/g, 'i')
+      .toLowerCase()
+      .replace(/\u0307/g, '')
+      .replace(/\s+/g, ' ')
+      .replace(/\s*,\s*/g, ', ')
+      .replace(/\s*\(\s*/g, '(')
+      .replace(/\s*\)\s*/g, ')')
+      .replace(/;+$/g, '')
+      .trim();
+  }
+
+  function isBlankCorrect(userVal, blank) {
+    const normUser = normalizeAnswer(userVal);
+    if (!normUser) return false;
+    const candidates = [blank.answer, ...(blank.accept || [])];
+    return candidates.some(cand => normalizeAnswer(cand) === normUser);
+  }
+
+  function getTypoFeedback(userVal) {
+    const norm = normalizeAnswer(userVal);
+    if (!norm) return '';
+    if (TYPO_HINTS[norm]) return TYPO_HINTS[norm];
+    const tokens = norm.split(/[\s,();]+/);
+    for (const tok of tokens) {
+      if (TYPO_HINTS[tok]) return TYPO_HINTS[tok];
+    }
+    return '';
+  }
+
+  function escapeHtml(text) {
+    return String(text)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function formatMiniCode(text) {
+    return escapeHtml(text).replace(/`([^`]+)`/g, '<code>$1</code>');
+  }
+
+  function getTopicStats(topicId) {
+    const qs = QUESTIONS.filter(q => q.topic === topicId);
+    let total = 0;
+    let correct = 0;
+    for (const q of qs) {
+      for (const b of q.blanks) {
+        total++;
+        if (state.status[bKey(q.id, b.id)] === 'correct') correct++;
+      }
+    }
+    return { total, correct };
+  }
+
+  function getGlobalStats() {
+    let total = 0;
+    let correct = 0;
+    for (const q of QUESTIONS) {
+      for (const b of q.blanks) {
+        total++;
+        if (state.status[bKey(q.id, b.id)] === 'correct') correct++;
+      }
+    }
+    return { total, correct };
+  }
+
+  function getCardStats(q) {
+    let correct = 0;
+    const total = q.blanks.length;
+    for (const b of q.blanks) {
+      if (state.status[bKey(q.id, b.id)] === 'correct') correct++;
+    }
+    return { correct, total };
+  }
+
+  function isQuestionWeak(q) {
+    return q.blanks.some(b => state.status[bKey(q.id, b.id)] !== 'correct');
+  }
+
+  function updateProgressUI() {
+    const g = getGlobalStats();
+    const pct = g.total > 0 ? Math.round((g.correct / g.total) * 100) : 0;
+    const fill = document.getElementById('progressFill');
+    const bar = document.getElementById('progressBar');
+    const text = document.getElementById('progressText');
+    fill.style.width = `${pct}%`;
+    bar.setAttribute('aria-valuenow', String(pct));
+    text.innerHTML = `<strong>${g.correct}</strong> / ${g.total} boşluk doğru (%${pct})`;
+
+    const pills = document.querySelectorAll('[data-tab-pill]');
+    pills.forEach(pill => {
+      const id = pill.getAttribute('data-tab-pill');
+      if (id === 'mix') {
+        const weakCount = QUESTIONS.filter(isQuestionWeak).length;
+        pill.textContent = weakCount === 0 ? '✓' : `${weakCount}`;
+        pill.classList.toggle('done', weakCount === 0);
+      } else {
+        const st = getTopicStats(id);
+        pill.textContent = `${st.correct}/${st.total}`;
+        pill.classList.toggle('done', st.correct === st.total && st.total > 0);
+      }
+    });
+  }
+
+  function renderTabs() {
+    const tabsBar = document.getElementById('tabsBar');
+    const frag = document.createDocumentFragment();
+
+    for (const topic of TOPICS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tab-btn';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', String(state.activeTab === topic.id));
+      btn.dataset.tabId = topic.id;
+
+      const labelSpan = document.createElement('span');
+      labelSpan.textContent = topic.tab;
+      btn.appendChild(labelSpan);
+
+      const pill = document.createElement('span');
+      pill.className = 'tab-pill';
+      pill.dataset.tabPill = topic.id;
+      btn.appendChild(pill);
+
+      btn.addEventListener('click', () => switchTab(topic.id));
+      frag.appendChild(btn);
+    }
+
+    const mixBtn = document.createElement('button');
+    mixBtn.type = 'button';
+    mixBtn.className = 'tab-btn';
+    mixBtn.setAttribute('role', 'tab');
+    mixBtn.setAttribute('aria-selected', String(state.activeTab === 'mix'));
+    mixBtn.dataset.tabId = 'mix';
+
+    const mixLabel = document.createElement('span');
+    mixLabel.textContent = '6. Karma Sınav Modu';
+    mixBtn.appendChild(mixLabel);
+
+    const mixPill = document.createElement('span');
+    mixPill.className = 'tab-pill';
+    mixPill.dataset.tabPill = 'mix';
+    mixBtn.appendChild(mixPill);
+
+    mixBtn.addEventListener('click', () => switchTab('mix'));
+    frag.appendChild(mixBtn);
+
+    tabsBar.innerHTML = '';
+    tabsBar.appendChild(frag);
+  }
+
+  function switchTab(tabId) {
+    state.activeTab = tabId;
+    saveState();
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.setAttribute('aria-selected', String(btn.dataset.tabId === tabId));
+    });
+    renderActiveView();
+    updateProgressUI();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function setTopicSubView(topicId, mode, markRead) {
+    if (markRead) state.readLessons[topicId] = true;
+    state.topicSubView[topicId] = mode;
+    saveState();
+    renderActiveView();
+    updateProgressUI();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function buildCheatSheet(topic) {
+    const details = document.createElement('details');
+    details.className = 'cheat-sheet';
+
+    const summary = document.createElement('summary');
+    summary.textContent = `1 Dakikalık Kopya Kartı — ${topic.tab}`;
+    details.appendChild(summary);
+
+    const body = document.createElement('div');
+    body.className = 'cheat-body';
+
+    const tableWrap = document.createElement('div');
+    const table = document.createElement('table');
+    table.className = 'cheat-table';
+    table.innerHTML = '<thead><tr><th>Türkçe / Kavram</th><th>T-SQL Kalıbı</th></tr></thead>';
+    const tbody = document.createElement('tbody');
+    for (const [term, code] of topic.cheatRows) {
+      const tr = document.createElement('tr');
+      const td1 = document.createElement('td');
+      td1.innerHTML = term;
+      const td2 = document.createElement('td');
+      td2.innerHTML = code;
+      tr.appendChild(td1);
+      tr.appendChild(td2);
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    tableWrap.appendChild(table);
+    body.appendChild(tableWrap);
+
+    const trapBox = document.createElement('div');
+    trapBox.className = 'trap-box';
+    const trapTitle = document.createElement('h4');
+    trapTitle.textContent = 'Sınavda Puan Kırdıran Tuzaklar';
+    trapBox.appendChild(trapTitle);
+    const ul = document.createElement('ul');
+    for (const t of topic.traps) {
+      const li = document.createElement('li');
+      li.innerHTML = t;
+      ul.appendChild(li);
+    }
+    trapBox.appendChild(ul);
+    body.appendChild(trapBox);
+
+    details.appendChild(body);
+    return details;
+  }
+
+  function createCodeShell(title, codeText) {
+    const shell = document.createElement('div');
+    shell.className = 'code-shell';
+
+    const shellHead = document.createElement('div');
+    shellHead.className = 'code-shell-head';
+
+    const shellTitle = document.createElement('span');
+    shellTitle.className = 'code-shell-title';
+    const dot = document.createElement('span');
+    dot.className = 'code-shell-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    const titleText = document.createElement('span');
+    titleText.textContent = title || 'T-SQL';
+    shellTitle.appendChild(dot);
+    shellTitle.appendChild(titleText);
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'copy-btn';
+    copyBtn.setAttribute('aria-label', `${title || 'T-SQL'} kodunu kopyala`);
+    copyBtn.textContent = 'Kopyala';
+    copyBtn.addEventListener('click', async () => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(codeText);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = codeText;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        copyBtn.textContent = 'Kopyalandı ✓';
+        copyBtn.classList.add('copied');
+        setTimeout(() => {
+          copyBtn.textContent = 'Kopyala';
+          copyBtn.classList.remove('copied');
+        }, 1600);
+      } catch (err) {
+        console.warn('Kopyalama başarısız:', err);
+        copyBtn.textContent = 'Hata';
+        setTimeout(() => { copyBtn.textContent = 'Kopyala'; }, 1600);
+      }
+    });
+
+    shellHead.appendChild(shellTitle);
+    shellHead.appendChild(copyBtn);
+
+    const pre = document.createElement('pre');
+    pre.className = 'lesson-sql';
+    const lines = codeText.split('\n');
+    lines.forEach((line, idx) => {
+      const lineDiv = document.createElement('div');
+      lineDiv.className = 'sql-line';
+      const ln = document.createElement('span');
+      ln.className = 'sql-ln';
+      ln.setAttribute('aria-hidden', 'true');
+      ln.textContent = String(idx + 1);
+      const codeEl = document.createElement('span');
+      codeEl.className = 'sql-code';
+      appendSqlTokens(codeEl, tokenizeSqlChunk(line, false).tokens);
+      lineDiv.appendChild(ln);
+      lineDiv.appendChild(codeEl);
+      pre.appendChild(lineDiv);
+    });
+
+    shell.appendChild(shellHead);
+    shell.appendChild(pre);
+    return shell;
+  }
+
+  function buildLessonView(topic, topicIdx) {
+    const frag = document.createDocumentFragment();
+    const l = topic.lesson;
+    const sheet = document.createElement('div');
+    sheet.className = 'lesson-sheet';
+
+    // Calm 1-2 sentence lead intro
+    const lead = document.createElement('div');
+    lead.className = 'foy-lead';
+    lead.innerHTML = l.lead;
+    sheet.appendChild(lead);
+
+    // Progressive numbered sections (like instructor's PDF)
+    l.sections.forEach((sec, idx) => {
+      const card = document.createElement('section');
+      card.className = 'foy-section';
+
+      const head = document.createElement('div');
+      head.className = 'foy-head';
+      const num = document.createElement('span');
+      num.className = 'foy-num';
+      num.textContent = String(idx + 1);
+      const h3 = document.createElement('h3');
+      h3.textContent = sec.title;
+      head.appendChild(num);
+      head.appendChild(h3);
+      card.appendChild(head);
+
+      const body = document.createElement('div');
+      body.className = 'foy-body';
+
+      if (sec.text) {
+        const textWrap = document.createElement('div');
+        textWrap.innerHTML = sec.text;
+        body.appendChild(textWrap);
+      }
+
+      if (sec.table && sec.table.headers && sec.table.rows) {
+        const tw = document.createElement('div');
+        tw.className = 'foy-table-wrap';
+        const tbl = document.createElement('table');
+        tbl.className = 'foy-table';
+        const thead = document.createElement('thead');
+        const htr = document.createElement('tr');
+        sec.table.headers.forEach(h => {
+          const th = document.createElement('th');
+          th.innerHTML = h;
+          htr.appendChild(th);
+        });
+        thead.appendChild(htr);
+        const tbody = document.createElement('tbody');
+        sec.table.rows.forEach(row => {
+          const tr = document.createElement('tr');
+          row.forEach(cell => {
+            const td = document.createElement('td');
+            td.innerHTML = cell;
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+        tbl.appendChild(thead);
+        tbl.appendChild(tbody);
+        tw.appendChild(tbl);
+        body.appendChild(tw);
+      }
+
+      if (sec.code) {
+        body.appendChild(createCodeShell(sec.codeTitle || 'T-SQL Örnek', sec.code));
+      }
+
+      if (sec.note) {
+        const note = document.createElement('div');
+        note.className = 'foy-note';
+        note.innerHTML = sec.note;
+        body.appendChild(note);
+      }
+
+      if (sec.warn) {
+        const warn = document.createElement('div');
+        warn.className = 'foy-warn';
+        warn.innerHTML = sec.warn;
+        body.appendChild(warn);
+      }
+
+      card.appendChild(body);
+      sheet.appendChild(card);
+    });
+
+    // Closing summary: exam traps + 10-second self check
+    const summary = document.createElement('section');
+    summary.className = 'foy-summary';
+    const quickHtml = l.quickCheck.map(([qText, aText]) => `
+      <details class="quick-q">
+        <summary>${qText}</summary>
+        <p>${aText}</p>
+      </details>`).join('');
+    summary.innerHTML = `
+      <h3>Özet: Sınav Tuzakları &amp; 10 Saniyelik Kontrol</h3>
+      <div class="trap-list" style="margin-bottom:0;">
+        <h4>Sınavda Puan Kaybettiren Noktalar</h4>
+        <ul>${l.traps.map(t => `<li>${t}</li>`).join('')}</ul>
+      </div>
+      <div class="quick-check">
+        <div class="quick-check-title">Kendini 10 Saniyede Yokla (cevabı görmek için tıkla)</div>
+        ${quickHtml}
+      </div>`;
+    sheet.appendChild(summary);
+
+    // Primary CTA to Tests
+    const cta = document.createElement('div');
+    cta.className = 'lesson-cta';
+    const ctaText = document.createElement('div');
+    ctaText.innerHTML = '<strong>Hazır mısın? Bu konuyu testlerle pekiştir!</strong><span>3 Kolay · 3 Orta · 1 Zor olmak üzere toplam 7 boşluk doldurma sorusu seni bekliyor.</span>';
+    const ctaBtn = document.createElement('button');
+    ctaBtn.type = 'button';
+    ctaBtn.className = 'btn btn-primary btn-lg';
+    ctaBtn.textContent = 'Konuyu Anladım — Testlere Geç (3 Kolay · 3 Orta · 1 Zor) →';
+    ctaBtn.addEventListener('click', () => setTopicSubView(topic.id, 'tests', true));
+    cta.appendChild(ctaText);
+    cta.appendChild(ctaBtn);
+    sheet.appendChild(cta);
+
+    // Prev / Next topic shortcuts
+    const nav = document.createElement('div');
+    nav.className = 'topic-footer-nav';
+    if (topicIdx > 0) {
+      const prev = TOPICS[topicIdx - 1];
+      const prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.className = 'btn btn-ghost';
+      prevBtn.textContent = `← Önceki Konu: ${prev.tab}`;
+      prevBtn.addEventListener('click', () => switchTab(prev.id));
+      nav.appendChild(prevBtn);
+    } else {
+      nav.appendChild(document.createElement('span'));
+    }
+    if (topicIdx < TOPICS.length - 1) {
+      const next = TOPICS[topicIdx + 1];
+      const nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.className = 'btn btn-ghost';
+      nextBtn.textContent = `Sonraki Konu: ${next.tab} →`;
+      nextBtn.addEventListener('click', () => switchTab(next.id));
+      nav.appendChild(nextBtn);
+    }
+    sheet.appendChild(nav);
+
+    frag.appendChild(sheet);
+    return frag;
+  }
+
+  // Single-pass T-SQL tokenizer (safe: creates text nodes & token spans only)
+  const SQL_SYS_TABLES = new Set(['INSERTED', 'DELETED']);
+  const SQL_KEYWORDS = new Set([
+    'CREATE', 'ALTER', 'PROCEDURE', 'PROC', 'FUNCTION', 'TRIGGER', 'INDEX',
+    'CLUSTERED', 'NONCLUSTERED', 'UNIQUE', 'SELECT', 'FROM', 'WHERE', 'JOIN',
+    'INNER', 'LEFT', 'RIGHT', 'OUTER', 'ON', 'AS', 'BEGIN', 'END', 'SET',
+    'NOCOUNT', 'XACT_ABORT', 'TRY', 'CATCH', 'IF', 'ELSE', 'EXISTS', 'INSERT',
+    'INTO', 'VALUES', 'UPDATE', 'DELETE', 'DROP', 'EXEC', 'EXECUTE', 'DECLARE',
+    'OUTPUT', 'OUT', 'RETURNS', 'RETURN', 'GO', 'THROW', 'RAISERROR',
+    'TRANSACTION', 'TRAN', 'COMMIT', 'ROLLBACK', 'WITH', 'INCLUDE', 'CASE',
+    'WHEN', 'THEN', 'AND', 'OR', 'NOT', 'NULL', 'IS', 'IN', 'FOR', 'AFTER',
+    'INSTEAD', 'OF', 'DISABLE', 'ENABLE', 'REORGANIZE', 'REBUILD', 'FILLFACTOR',
+    'PRINT', 'GROUP', 'BY', 'ORDER', 'ASC', 'DESC', 'HAVING', 'TABLE', 'CHECK',
+    'CONSTRAINT', 'ADD', 'UPDLOCK', 'ROWLOCK', 'NOLOCK', 'STATISTICS', 'IO',
+    'TIME', 'DISTINCT', 'OFF', 'DAY',
+    'ISOLATION', 'LEVEL', 'READ', 'UNCOMMITTED', 'COMMITTED', 'REPEATABLE',
+    'SERIALIZABLE', 'PRIMARY', 'FOREIGN', 'KEY', 'DEFAULT', 'IDENTITY',
+    'UNION', 'ALL', 'TOP', 'LIKE', 'BETWEEN'
+  ]);
+  const SQL_TYPES = new Set([
+    'INT', 'BIGINT', 'SMALLINT', 'TINYINT', 'BIT', 'DECIMAL', 'NUMERIC',
+    'NVARCHAR', 'VARCHAR', 'CHAR', 'NCHAR', 'DATETIME', 'DATE', 'MONEY', 'FLOAT'
+  ]);
+  const SQL_FUNCS = new Set([
+    'SCOPE_IDENTITY', 'ISNULL', 'COALESCE', 'COUNT', 'SUM', 'AVG', 'MIN', 'MAX',
+    'DATEADD', 'GETDATE', 'LTRIM', 'RTRIM', 'NULLIF', 'YEAR', 'SUSER_SNAME',
+    'XACT_STATE', 'OBJECT_NAME', 'SP_HELPINDEX'
+  ]);
+
+  function tokenizeSqlChunk(text, startsInComment) {
+    const tokens = [];
+    let pos = 0;
+    let inComment = Boolean(startsInComment);
+
+    if (inComment) {
+      const nlIdx = text.indexOf('\n');
+      if (nlIdx === -1) {
+        if (text) tokens.push({ type: 'cmt', text });
+        return { tokens, endsInComment: true };
+      }
+      if (nlIdx > 0) tokens.push({ type: 'cmt', text: text.slice(0, nlIdx) });
+      tokens.push({ type: 'plain', text: '\n' });
+      pos = nlIdx + 1;
+      inComment = false;
+    }
+
+    const re = /(--[^\n]*)|(N?'(?:''|[^'])*')|(@@[A-Za-z_][A-Za-z0-9_]*)|(@[A-Za-z_][A-Za-z0-9_]*)|(\b\d+(?:\.\d+)?\b)|(\b[A-Za-z_][A-Za-z0-9_]*\b)/g;
+    re.lastIndex = pos;
+    let last = pos;
+    let m;
+
+    while ((m = re.exec(text)) !== null) {
+      if (m.index > last) {
+        tokens.push({ type: 'plain', text: text.slice(last, m.index) });
+      }
+      if (m[1]) {
+        tokens.push({ type: 'cmt', text: m[1] });
+        if (m.index + m[1].length === text.length) inComment = true;
+      } else if (m[2]) {
+        tokens.push({ type: 'str', text: m[2] });
+      } else if (m[3]) {
+        tokens.push({ type: 'fn', text: m[3] });
+      } else if (m[4]) {
+        tokens.push({ type: 'var', text: m[4] });
+      } else if (m[5]) {
+        tokens.push({ type: 'num', text: m[5] });
+      } else if (m[6]) {
+        const up = m[6].toUpperCase();
+        if (SQL_SYS_TABLES.has(up)) tokens.push({ type: 'sys', text: m[6] });
+        else if (SQL_KEYWORDS.has(up)) tokens.push({ type: 'kw', text: m[6] });
+        else if (SQL_TYPES.has(up)) tokens.push({ type: 'type', text: m[6] });
+        else if (SQL_FUNCS.has(up)) tokens.push({ type: 'fn', text: m[6] });
+        else tokens.push({ type: 'plain', text: m[6] });
+      }
+      last = re.lastIndex;
+    }
+
+    if (last < text.length) {
+      tokens.push({ type: 'plain', text: text.slice(last) });
+    }
+    return { tokens, endsInComment: inComment };
+  }
+
+  function appendSqlTokens(parent, tokens) {
+    for (const tok of tokens) {
+      if (!tok.text) continue;
+      if (tok.type === 'plain') {
+        parent.appendChild(document.createTextNode(tok.text));
+      } else {
+        const span = document.createElement('span');
+        span.className = `tok-${tok.type}`;
+        span.textContent = tok.text;
+        parent.appendChild(span);
+      }
+    }
+  }
+
+  function renderQuestionBody(q, indexLabel) {
+    if (q.mode === 'prose') {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'prose-block';
+      let replaced = q.template;
+      for (const b of q.blanks) {
+        replaced = replaced.replace(`{{${b.id}}}`, `<span data-slot="${b.id}"></span>`);
+      }
+      wrapper.innerHTML = replaced;
+      q.blanks.forEach((b, bi) => {
+        const slot = wrapper.querySelector(`[data-slot="${b.id}"]`);
+        if (slot) slot.replaceWith(createBlankInput(q, b, bi, indexLabel));
+      });
+      // Apply T-SQL syntax highlighting inside inline <code> tags of prose cards
+      wrapper.querySelectorAll('code').forEach(codeEl => {
+        if (codeEl.querySelector('input')) return;
+        const raw = codeEl.textContent || '';
+        const res = tokenizeSqlChunk(raw, false);
+        codeEl.textContent = '';
+        appendSqlTokens(codeEl, res.tokens);
+      });
+      return wrapper;
+    }
+
+    // Full SSMS / VS Code editor shell for all SQL test cards
+    const shell = document.createElement('div');
+    shell.className = 'code-shell sql-block-shell';
+
+    const shellHead = document.createElement('div');
+    shellHead.className = 'code-shell-head';
+    const shellTitle = document.createElement('span');
+    shellTitle.className = 'code-shell-title';
+    const dot = document.createElement('span');
+    dot.className = 'code-shell-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    const titleText = document.createElement('span');
+    titleText.textContent = 'T-SQL · Boşluk Doldurma';
+    shellTitle.appendChild(dot);
+    shellTitle.appendChild(titleText);
+    shellHead.appendChild(shellTitle);
+
+    const pre = document.createElement('pre');
+    pre.className = 'sql-block';
+
+    const blankMap = Object.fromEntries(q.blanks.map(b => [b.id, b]));
+    const lines = q.template.split('\n');
+
+    lines.forEach((line, idx) => {
+      const lineDiv = document.createElement('div');
+      lineDiv.className = 'sql-line test-line';
+
+      const ln = document.createElement('span');
+      ln.className = 'sql-ln';
+      ln.setAttribute('aria-hidden', 'true');
+      ln.textContent = String(idx + 1);
+
+      const codeEl = document.createElement('span');
+      codeEl.className = 'sql-code';
+
+      const parts = line.split(/(\{\{b\d+\}\})/g);
+      let inComment = false;
+      for (const part of parts) {
+        if (!part) continue;
+        const match = part.match(/^\{\{(b\d+)\}\}$/);
+        if (match && blankMap[match[1]]) {
+          const b = blankMap[match[1]];
+          const bi = q.blanks.indexOf(b);
+          codeEl.appendChild(createBlankInput(q, b, bi, indexLabel));
+        } else {
+          const res = tokenizeSqlChunk(part, inComment);
+          appendSqlTokens(codeEl, res.tokens);
+          inComment = res.endsInComment;
+        }
+      }
+
+      lineDiv.appendChild(ln);
+      lineDiv.appendChild(codeEl);
+      pre.appendChild(lineDiv);
+    });
+
+    shell.appendChild(shellHead);
+    shell.appendChild(pre);
+    return shell;
+  }
+
+  function createBlankInput(q, b, blankIdx, cardLabel) {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'blank-input';
+    input.autocomplete = 'off';
+    input.autocapitalize = 'off';
+    input.spellcheck = false;
+    const widthCh = b.width || Math.max(8, b.answer.length + 2);
+    input.style.width = `${widthCh}ch`;
+    input.placeholder = `[${blankIdx + 1}]`;
+    input.setAttribute('aria-label', `${cardLabel} boşluk ${blankIdx + 1}`);
+    input.dataset.qId = q.id;
+    input.dataset.bId = b.id;
+
+    const key = bKey(q.id, b.id);
+    if (typeof state.values[key] === 'string') {
+      input.value = state.values[key];
+    }
+    applyInputStatusClass(input, state.status[key]);
+
+    input.addEventListener('input', () => {
+      state.values[key] = input.value;
+      if (state.status[key]) {
+        delete state.status[key];
+        applyInputStatusClass(input, undefined);
+        updateCardScore(q);
+        updateProgressUI();
+      }
+      saveState();
+    });
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        checkCard(q);
+        return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const card = input.closest('.q-card');
+        if (!card) return;
+        const inputs = Array.from(card.querySelectorAll('.blank-input'));
+        const curIdx = inputs.indexOf(input);
+        if (curIdx >= 0 && curIdx < inputs.length - 1) {
+          inputs[curIdx + 1].focus();
+        } else {
+          checkCard(q);
+        }
+      }
+    });
+
+    return input;
+  }
+
+  function applyInputStatusClass(input, status) {
+    input.classList.remove('is-correct', 'is-wrong', 'is-revealed');
+    if (status === 'correct') input.classList.add('is-correct');
+    else if (status === 'wrong') input.classList.add('is-wrong');
+    else if (status === 'revealed') input.classList.add('is-revealed');
+  }
+
+  function updateCardScore(q) {
+    const card = document.querySelector(`.q-card[data-card-id="${q.id}"]`);
+    if (!card) return;
+    const st = getCardStats(q);
+    const scoreEl = card.querySelector('.q-score');
+    if (scoreEl) {
+      scoreEl.textContent = st.correct === st.total ? `✓ ${st.correct}/${st.total}` : `${st.correct}/${st.total} doğru`;
+      scoreEl.classList.toggle('perfect', st.correct === st.total);
+    }
+    card.classList.toggle('all-correct', st.correct === st.total);
+  }
+
+  function checkCard(q) {
+    const card = document.querySelector(`.q-card[data-card-id="${q.id}"]`);
+    if (!card) return;
+    const details = [];
+    let correctCount = 0;
+
+    q.blanks.forEach((b, bi) => {
+      const key = bKey(q.id, b.id);
+      const input = card.querySelector(`.blank-input[data-b-id="${b.id}"]`);
+      const val = input ? input.value : (state.values[key] || '');
+      state.values[key] = val;
+
+      if (isBlankCorrect(val, b)) {
+        state.status[key] = 'correct';
+        correctCount++;
+      } else {
+        state.status[key] = 'wrong';
+        const typo = getTypoFeedback(val);
+        details.push({ idx: bi + 1, answer: b.answer, given: val.trim(), typo, explain: b.explain });
+      }
+      if (input) applyInputStatusClass(input, state.status[key]);
+    });
+
+    saveState();
+    updateCardScore(q);
+    updateProgressUI();
+
+    const fb = card.querySelector('.q-feedback');
+    fb.classList.remove('hidden', 'ok', 'has-err', 'revealed');
+    if (correctCount === q.blanks.length) {
+      fb.classList.add('ok');
+      fb.innerHTML = `<strong>Tam doğru! (${correctCount}/${q.blanks.length})</strong> Bu sorudaki tüm boşluklar geçerli.`;
+    } else {
+      fb.classList.add('has-err');
+      let html = `<strong>${correctCount} / ${q.blanks.length} doğru.</strong> Eksik veya hatalı boşluklar:<ul>`;
+      for (const d of details) {
+        const typoHtml = d.typo ? `<span class="typo-tag">Yazım</span>${formatMiniCode(d.typo)} ` : '';
+        const givenText = d.given ? `(senin yazdığın: <code>${escapeHtml(d.given)}</code>)` : '(boş bırakıldı)';
+        html += `<li><strong>[${d.idx}]</strong> Doğrusu: <code>${escapeHtml(d.answer)}</code> ${givenText} — ${typoHtml}${formatMiniCode(d.explain)}</li>`;
+      }
+      html += '</ul>';
+      fb.innerHTML = html;
+    }
+  }
+
+  function toggleHint(q) {
+    const card = document.querySelector(`.q-card[data-card-id="${q.id}"]`);
+    if (!card) return;
+    const box = card.querySelector('.q-hint-box');
+    if (!box.classList.contains('hidden')) {
+      box.classList.add('hidden');
+      return;
+    }
+    let html = '<strong>İpuçları:</strong><ul>';
+    q.blanks.forEach((b, bi) => {
+      html += `<li><strong>[${bi + 1}]</strong> ${formatMiniCode(b.hint)}</li>`;
+    });
+    html += '</ul>';
+    box.innerHTML = html;
+    box.classList.remove('hidden');
+  }
+
+  function revealCard(q) {
+    const card = document.querySelector(`.q-card[data-card-id="${q.id}"]`);
+    if (!card) return;
+    q.blanks.forEach(b => {
+      const key = bKey(q.id, b.id);
+      const input = card.querySelector(`.blank-input[data-b-id="${b.id}"]`);
+      state.values[key] = b.answer;
+      state.status[key] = 'revealed';
+      if (input) {
+        input.value = b.answer;
+        applyInputStatusClass(input, 'revealed');
+      }
+    });
+    saveState();
+    updateCardScore(q);
+    updateProgressUI();
+
+    const fb = card.querySelector('.q-feedback');
+    fb.classList.remove('hidden', 'ok', 'has-err', 'revealed');
+    fb.classList.add('revealed');
+    let html = '<strong>Cevaplar gösterildi</strong> (kendin çözmek için Temizle\'ye basıp tekrar dene):<ul>';
+    q.blanks.forEach((b, bi) => {
+      html += `<li><strong>[${bi + 1}]</strong> <code>${escapeHtml(b.answer)}</code> — ${formatMiniCode(b.explain)}</li>`;
+    });
+    html += '</ul>';
+    fb.innerHTML = html;
+  }
+
+  function clearCard(q) {
+    const card = document.querySelector(`.q-card[data-card-id="${q.id}"]`);
+    if (!card) return;
+    q.blanks.forEach(b => {
+      const key = bKey(q.id, b.id);
+      delete state.values[key];
+      delete state.status[key];
+      const input = card.querySelector(`.blank-input[data-b-id="${b.id}"]`);
+      if (input) {
+        input.value = '';
+        applyInputStatusClass(input, undefined);
+      }
+    });
+    saveState();
+    updateCardScore(q);
+    updateProgressUI();
+
+    const fb = card.querySelector('.q-feedback');
+    fb.classList.add('hidden');
+    fb.innerHTML = '';
+    const firstInput = card.querySelector('.blank-input');
+    if (firstInput) firstInput.focus();
+  }
+
+  function buildQuestionCard(q, numberLabel, showTopicBadge) {
+    const card = document.createElement('article');
+    card.className = 'q-card';
+    card.dataset.cardId = q.id;
+    const st = getCardStats(q);
+    if (st.correct === st.total) card.classList.add('all-correct');
+
+    const head = document.createElement('div');
+    head.className = 'q-head';
+
+    const titleWrap = document.createElement('div');
+    titleWrap.className = 'q-title-wrap';
+
+    const num = document.createElement('span');
+    num.className = 'q-num';
+    num.textContent = numberLabel;
+    titleWrap.appendChild(num);
+
+    const h3 = document.createElement('h3');
+    h3.className = 'q-title';
+    h3.textContent = q.title;
+    titleWrap.appendChild(h3);
+
+    const diffBadge = document.createElement('span');
+    diffBadge.className = 'badge ' + (
+      q.isExam ? 'badge-exam' :
+      q.diff === 'easy' ? 'badge-easy' :
+      q.diff === 'med' ? 'badge-med' : 'badge-hard'
+    );
+    diffBadge.textContent = q.diffLabel;
+    titleWrap.appendChild(diffBadge);
+
+    if (showTopicBadge && TOPIC_MAP[q.topic]) {
+      const tb = document.createElement('span');
+      tb.className = 'badge badge-topic';
+      tb.textContent = TOPIC_MAP[q.topic].tab.replace(/^\d+\.\s*/, '');
+      titleWrap.appendChild(tb);
+    }
+
+    head.appendChild(titleWrap);
+
+    const score = document.createElement('div');
+    score.className = 'q-score' + (st.correct === st.total ? ' perfect' : '');
+    score.textContent = st.correct === st.total ? `✓ ${st.correct}/${st.total}` : `${st.correct}/${st.total} doğru`;
+    head.appendChild(score);
+
+    card.appendChild(head);
+
+    const prompt = document.createElement('p');
+    prompt.className = 'q-prompt';
+    prompt.innerHTML = q.prompt;
+    card.appendChild(prompt);
+
+    const body = document.createElement('div');
+    body.className = 'q-body';
+    body.appendChild(renderQuestionBody(q, numberLabel));
+    card.appendChild(body);
+
+    const actions = document.createElement('div');
+    actions.className = 'q-actions';
+
+    const checkBtn = document.createElement('button');
+    checkBtn.type = 'button';
+    checkBtn.className = 'btn btn-primary';
+    checkBtn.textContent = 'Kontrol Et';
+    checkBtn.addEventListener('click', () => checkCard(q));
+
+    const hintBtn = document.createElement('button');
+    hintBtn.type = 'button';
+    hintBtn.className = 'btn';
+    hintBtn.textContent = 'İpucu';
+    hintBtn.addEventListener('click', () => toggleHint(q));
+
+    const revealBtn = document.createElement('button');
+    revealBtn.type = 'button';
+    revealBtn.className = 'btn';
+    revealBtn.textContent = 'Cevapları Göster';
+    revealBtn.addEventListener('click', () => revealCard(q));
+
+    const clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.className = 'btn btn-ghost';
+    clearBtn.textContent = 'Temizle';
+    clearBtn.addEventListener('click', () => clearCard(q));
+
+    actions.appendChild(checkBtn);
+    actions.appendChild(hintBtn);
+    actions.appendChild(revealBtn);
+    actions.appendChild(clearBtn);
+    card.appendChild(actions);
+
+    const hintBox = document.createElement('div');
+    hintBox.className = 'q-hint-box hidden';
+    card.appendChild(hintBox);
+
+    const fb = document.createElement('div');
+    fb.className = 'q-feedback hidden';
+    fb.setAttribute('aria-live', 'polite');
+    card.appendChild(fb);
+
+    return card;
+  }
+
+  function renderActiveView() {
+    const root = document.getElementById('viewRoot');
+    const frag = document.createDocumentFragment();
+
+    if (state.activeTab === 'mix') {
+      const intro = document.createElement('div');
+      intro.className = 'topic-intro';
+      intro.innerHTML = '<div><h2>6. Karma Sınav Modu (35 Soru)</h2><div class="topic-meta">5 konunun tamamından karışık boşluk doldurma — zorluk seviyesine veya yanlışlarına göre filtrele.</div></div>';
+      frag.appendChild(intro);
+
+      const toolbar = document.createElement('div');
+      toolbar.className = 'mix-toolbar';
+
+      const controls = document.createElement('div');
+      controls.className = 'mix-controls';
+
+      const shuffleBtn = document.createElement('button');
+      shuffleBtn.type = 'button';
+      shuffleBtn.className = 'btn btn-primary';
+      shuffleBtn.textContent = 'Karıştır (Yeni Deneme)';
+      shuffleBtn.addEventListener('click', () => {
+        state.mixOrder = shuffleArray(QUESTIONS.map(q => q.id));
+        saveState();
+        renderActiveView();
+      });
+      controls.appendChild(shuffleBtn);
+
+      const diffSel = document.createElement('select');
+      diffSel.className = 'filter-select';
+      diffSel.setAttribute('aria-label', 'Zorluk filtresi');
+      [
+        ['all', 'Zorluk: Tümü (35)'],
+        ['easy', 'Sadece Kolay (15)'],
+        ['med', 'Sadece Orta (15)'],
+        ['hard', 'Sadece Zor (5)']
+      ].forEach(([val, lbl]) => {
+        const opt = document.createElement('option');
+        opt.value = val;
+        opt.textContent = lbl;
+        if (state.mixDiff === val) opt.selected = true;
+        diffSel.appendChild(opt);
+      });
+      diffSel.addEventListener('change', () => {
+        state.mixDiff = diffSel.value;
+        saveState();
+        renderActiveView();
+      });
+      controls.appendChild(diffSel);
+
+      const toggleLabel = document.createElement('label');
+      toggleLabel.className = 'toggle-label';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = state.mixOnlyWeak;
+      cb.addEventListener('change', () => {
+        state.mixOnlyWeak = cb.checked;
+        saveState();
+        renderActiveView();
+      });
+      toggleLabel.appendChild(cb);
+      const toggleText = document.createElement('span');
+      toggleText.textContent = 'Sadece Yanlış / Boş Sorular';
+      toggleLabel.appendChild(toggleText);
+      controls.appendChild(toggleLabel);
+
+      toolbar.appendChild(controls);
+
+      const weakCount = QUESTIONS.filter(isQuestionWeak).length;
+      const summary = document.createElement('div');
+      summary.className = 'topic-meta';
+      summary.textContent = `Tamamlanmayan kart: ${weakCount} / ${QUESTIONS.length}`;
+      toolbar.appendChild(summary);
+      frag.appendChild(toolbar);
+
+      const ordered = state.mixOrder.map(id => QUESTION_MAP[id]).filter(Boolean);
+      let filtered = ordered;
+      if (state.mixDiff !== 'all') filtered = filtered.filter(q => q.diff === state.mixDiff);
+      if (state.mixOnlyWeak) filtered = filtered.filter(isQuestionWeak);
+
+      if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.innerHTML = '<h3>Bu filtrede bekleyen soru kalmadı!</h3><p>Filtreleri kapatıp diğer sorulara geçebilir veya Sıfırla ile baştan prova yapabilirsin.</p>';
+        frag.appendChild(empty);
+      } else {
+        const list = document.createElement('div');
+        list.className = 'cards-list';
+        filtered.forEach((q, idx) => {
+          list.appendChild(buildQuestionCard(q, `K-${idx + 1}`, true));
+        });
+        frag.appendChild(list);
+      }
+    } else {
+      const topic = TOPIC_MAP[state.activeTab] || TOPICS[0];
+      const topicIdx = TOPICS.indexOf(topic);
+      const subView = getSubView(topic.id);
+      const isRead = Boolean(state.readLessons[topic.id]);
+      const st = getTopicStats(topic.id);
+
+      const intro = document.createElement('div');
+      intro.className = 'topic-intro';
+      intro.innerHTML = `<div><h2>${escapeHtml(topic.title)}</h2><div class="topic-meta">${escapeHtml(topic.subtitle)}</div></div><div class="topic-meta">Test ilerlemesi: <strong>${st.correct}</strong> / ${st.total} boşluk doğru</div>`;
+      frag.appendChild(intro);
+
+      // Segmented Sub-Nav
+      const subnav = document.createElement('div');
+      subnav.className = 'subnav-bar';
+      subnav.setAttribute('role', 'tablist');
+      subnav.setAttribute('aria-label', 'Adım seçimi');
+
+      const lessonBtn = document.createElement('button');
+      lessonBtn.type = 'button';
+      lessonBtn.className = 'subnav-btn' + (subView === 'lesson' ? ' active' : '');
+      lessonBtn.setAttribute('role', 'tab');
+      lessonBtn.setAttribute('aria-selected', String(subView === 'lesson'));
+      lessonBtn.innerHTML = `<span>Adım 1: Konu Anlatımı</span><span class="sub-badge ${isRead ? 'read' : ''}">${isRead ? '✓ Okundu' : 'Önce oku'}</span>`;
+      lessonBtn.addEventListener('click', () => setTopicSubView(topic.id, 'lesson', false));
+
+      const testsBtn = document.createElement('button');
+      testsBtn.type = 'button';
+      testsBtn.className = 'subnav-btn' + (subView === 'tests' ? ' active' : '');
+      testsBtn.setAttribute('role', 'tab');
+      testsBtn.setAttribute('aria-selected', String(subView === 'tests'));
+      testsBtn.innerHTML = `<span>Adım 2: Testler (3 Kolay · 3 Orta · 1 Zor)</span><span class="sub-badge ${st.correct === st.total ? 'read' : ''}">${st.correct}/${st.total}</span>`;
+      testsBtn.addEventListener('click', () => setTopicSubView(topic.id, 'tests', false));
+
+      subnav.appendChild(lessonBtn);
+      subnav.appendChild(testsBtn);
+      frag.appendChild(subnav);
+
+      if (subView === 'lesson') {
+        frag.appendChild(buildLessonView(topic, topicIdx));
+      } else {
+        const shortcuts = document.createElement('div');
+        shortcuts.className = 'shortcut-bar';
+        shortcuts.innerHTML = '<span><kbd>Enter</kbd> sonraki boşluk (sondaysa kontrol et)</span><span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> kartı kontrol et</span><span>Büyük/küçük harf ve <code>FOR</code>/<code>AFTER</code>, <code>EXEC</code>/<code>EXECUTE</code> fark etmez</span>';
+        frag.appendChild(shortcuts);
+
+        frag.appendChild(buildCheatSheet(topic));
+
+        const groups = [
+          { key: 'easy', label: 'Kolay (3 Soru)', desc: 'Temel kavram ve sözdizimi' },
+          { key: 'med', label: 'Orta (3 Soru)', desc: 'Sınav ve uygulama senaryoları' },
+          { key: 'hard', label: 'Zor (1 Soru)', desc: 'Kapsamlı final sorusu' }
+        ];
+
+        const topicQuestions = QUESTIONS.filter(q => q.topic === topic.id);
+        let qCounter = 0;
+
+        for (const grp of groups) {
+          const items = topicQuestions.filter(q => q.diff === grp.key);
+          const gh = document.createElement('div');
+          gh.className = `diff-group-header ${grp.key}`;
+          gh.innerHTML = `<h3>${grp.label} <span style="font-weight:400;font-size:0.8rem;color:var(--text-muted)">— ${grp.desc}</span></h3><span class="diff-group-count">${items.filter(q => !isQuestionWeak(q)).length} / ${items.length} tam</span>`;
+          frag.appendChild(gh);
+
+          const list = document.createElement('div');
+          list.className = 'cards-list';
+          for (const q of items) {
+            qCounter++;
+            list.appendChild(buildQuestionCard(q, `${topicIdx + 1}.${qCounter}`, false));
+          }
+          frag.appendChild(list);
+        }
+
+        const nav = document.createElement('div');
+        nav.className = 'topic-footer-nav';
+
+        const backLessonBtn = document.createElement('button');
+        backLessonBtn.type = 'button';
+        backLessonBtn.className = 'btn';
+        backLessonBtn.textContent = '← Konu Anlatımına Dön';
+        backLessonBtn.addEventListener('click', () => setTopicSubView(topic.id, 'lesson', false));
+        nav.appendChild(backLessonBtn);
+
+        if (topicIdx < TOPICS.length - 1) {
+          const next = TOPICS[topicIdx + 1];
+          const nextBtn = document.createElement('button');
+          nextBtn.type = 'button';
+          nextBtn.className = 'btn btn-primary';
+          nextBtn.textContent = `Sonraki Konu: ${next.tab} →`;
+          nextBtn.addEventListener('click', () => switchTab(next.id));
+          nav.appendChild(nextBtn);
+        } else {
+          const mixBtn = document.createElement('button');
+          mixBtn.type = 'button';
+          mixBtn.className = 'btn btn-primary';
+          mixBtn.textContent = 'Karma Sınav Moduna Geç →';
+          mixBtn.addEventListener('click', () => switchTab('mix'));
+          nav.appendChild(mixBtn);
+        }
+
+        frag.appendChild(nav);
+      }
+    }
+
+    root.innerHTML = '';
+    root.appendChild(frag);
+  }
+
+  // Accessible Reset Modal with focus trapping & Esc close
+  const resetModal = document.getElementById('resetModal');
+  const resetBtn = document.getElementById('resetBtn');
+  const cancelResetBtn = document.getElementById('cancelResetBtn');
+  const confirmResetBtn = document.getElementById('confirmResetBtn');
+
+  function openResetModal() {
+    lastFocusedBeforeModal = document.activeElement;
+    resetModal.classList.add('open');
+    cancelResetBtn.focus();
+  }
+
+  function closeResetModal() {
+    resetModal.classList.remove('open');
+    if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function') {
+      lastFocusedBeforeModal.focus();
+    }
+  }
+
+  resetBtn.addEventListener('click', openResetModal);
+  cancelResetBtn.addEventListener('click', closeResetModal);
+  confirmResetBtn.addEventListener('click', () => {
+    const tab = state.activeTab;
+    state = defaultState();
+    state.activeTab = tab;
+    saveState();
+    closeResetModal();
+    renderActiveView();
+    updateProgressUI();
+  });
+
+  resetModal.addEventListener('click', (e) => {
+    if (e.target === resetModal) closeResetModal();
+  });
+
+  resetModal.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeResetModal();
+      return;
+    }
+    if (e.key === 'Tab') {
+      const focusable = [cancelResetBtn, confirmResetBtn];
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  });
+
+  // Floating scroll-to-top button
+  const scrollTopBtn = document.getElementById('scrollTopBtn');
+  if (scrollTopBtn) {
+    window.addEventListener('scroll', () => {
+      scrollTopBtn.classList.toggle('visible', window.scrollY > 320);
+    }, { passive: true });
+    scrollTopBtn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+
+  renderTabs();
+  renderActiveView();
+  updateProgressUI();
+})();
+</script>
+</body>
+</html>
