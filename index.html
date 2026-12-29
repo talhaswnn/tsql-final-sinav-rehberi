@@ -5868,8 +5868,6 @@ END CATCH;`,
       topicSubView: {},
       topicDiff: {},
       extraTopic: 'sp',
-      extraOnlyWeak: false,
-      extraShuffled: null,
       activeTab: 'sp'
     };
   }
@@ -5908,10 +5906,6 @@ END CATCH;`,
         topicSubView: (parsed.topicSubView && typeof parsed.topicSubView === 'object') ? parsed.topicSubView : {},
         topicDiff: (parsed.topicDiff && typeof parsed.topicDiff === 'object') ? parsed.topicDiff : {},
         extraTopic: validExtraTopics.includes(parsed.extraTopic) ? parsed.extraTopic : 'sp',
-        extraOnlyWeak: Boolean(parsed.extraOnlyWeak),
-        extraShuffled: Array.isArray(parsed.extraShuffled) && parsed.extraShuffled.length === EXTRA_QUESTIONS.length
-          ? parsed.extraShuffled.filter(id => QUESTION_MAP[id])
-          : null,
         activeTab: (rawTab === 'extra' || TOPIC_MAP[rawTab]) ? rawTab : 'sp'
       };
       if (migrated) localStorage.setItem(STORAGE_KEY, JSON.stringify(loaded));
@@ -5967,20 +5961,13 @@ END CATCH;`,
     });
   }
 
-  function getOrderedExtraQuestions() {
-    if (Array.isArray(state.extraShuffled) && state.extraShuffled.length === EXTRA_QUESTIONS.length) {
-      return state.extraShuffled.map(id => QUESTION_MAP[id]).filter(Boolean);
-    }
-    return EXTRA_QUESTIONS;
-  }
-
   function getNextQuestionInfo(currentQ) {
     if (state.activeTab === 'extra') {
-      const ordered = getOrderedExtraQuestions();
       const topicOrder = ['sp', 'udf', 'idx', 'trg', 'trn'];
       const activeExtraTopic = state.extraTopic || 'sp';
-      let visible = activeExtraTopic === 'all' ? ordered : ordered.filter(q => q.topic === activeExtraTopic);
-      if (state.extraOnlyWeak) visible = visible.filter(q => q.id === currentQ.id || isQuestionWeak(q));
+      const visible = activeExtraTopic === 'all'
+        ? EXTRA_QUESTIONS
+        : EXTRA_QUESTIONS.filter(q => q.topic === activeExtraTopic);
       const idx = visible.findIndex(q => q.id === currentQ.id);
       if (idx >= 0 && idx < visible.length - 1) {
         return { nextQ: visible[idx + 1], switchDiff: null, switchExtraTopic: null };
@@ -5989,8 +5976,7 @@ END CATCH;`,
         const tIdx = topicOrder.indexOf(activeExtraTopic);
         if (tIdx >= 0 && tIdx < topicOrder.length - 1) {
           const nextTopic = topicOrder[tIdx + 1];
-          let nextItems = ordered.filter(q => q.topic === nextTopic);
-          if (state.extraOnlyWeak) nextItems = nextItems.filter(isQuestionWeak);
+          const nextItems = EXTRA_QUESTIONS.filter(q => q.topic === nextTopic);
           if (nextItems.length > 0) {
             return { nextQ: nextItems[0], switchDiff: null, switchExtraTopic: nextTopic };
           }
@@ -7205,71 +7191,13 @@ END CATCH;`,
       diffBar.appendChild(diffTabs);
       frag.appendChild(diffBar);
 
-      const toolbar = document.createElement('div');
-      toolbar.className = 'mix-toolbar';
-
-      const controls = document.createElement('div');
-      controls.className = 'mix-controls';
-
-      const shuffleBtn = document.createElement('button');
-      shuffleBtn.type = 'button';
-      shuffleBtn.className = 'btn btn-primary';
-      shuffleBtn.textContent = 'Karıştır';
-      shuffleBtn.addEventListener('click', () => {
-        state.extraShuffled = shuffleArray(EXTRA_QUESTIONS.map(q => q.id));
-        saveState();
-        renderActiveView();
-      });
-      controls.appendChild(shuffleBtn);
-
-      if (state.extraShuffled) {
-        const unshuffleBtn = document.createElement('button');
-        unshuffleBtn.type = 'button';
-        unshuffleBtn.className = 'btn';
-        unshuffleBtn.textContent = 'Sırayı Sıfırla';
-        unshuffleBtn.addEventListener('click', () => {
-          state.extraShuffled = null;
-          saveState();
-          renderActiveView();
-        });
-        controls.appendChild(unshuffleBtn);
-      }
-
-      const toggleLabel = document.createElement('label');
-      toggleLabel.className = 'toggle-label';
-      const cb = document.createElement('input');
-      cb.type = 'checkbox';
-      cb.checked = state.extraOnlyWeak;
-      cb.addEventListener('change', () => {
-        state.extraOnlyWeak = cb.checked;
-        saveState();
-        renderActiveView();
-      });
-      toggleLabel.appendChild(cb);
-      const toggleText = document.createElement('span');
-      toggleText.textContent = 'Sadece Yanlış / Boş Sorular';
-      toggleLabel.appendChild(toggleText);
-      controls.appendChild(toggleLabel);
-
-      const ordered = getOrderedExtraQuestions();
-      let filtered = activeExtraTopic === 'all'
-        ? ordered
-        : ordered.filter(q => q.topic === activeExtraTopic);
-      if (state.extraOnlyWeak) filtered = filtered.filter(isQuestionWeak);
+      const filtered = activeExtraTopic === 'all'
+        ? EXTRA_QUESTIONS
+        : EXTRA_QUESTIONS.filter(q => q.topic === activeExtraTopic);
 
       if (filtered.length > 0) {
         ensureDefaultOpenCard(filtered);
-        controls.appendChild(createToggleAllButton(filtered));
       }
-
-      toolbar.appendChild(controls);
-
-      const weakCount = EXTRA_QUESTIONS.filter(isQuestionWeak).length;
-      const summary = document.createElement('div');
-      summary.className = 'topic-meta';
-      summary.textContent = `Kalan ekstra kart: ${weakCount} / ${EXTRA_QUESTIONS.length}`;
-      toolbar.appendChild(summary);
-      frag.appendChild(toolbar);
 
       if (filtered.length === 0) {
         const empty = document.createElement('div');
