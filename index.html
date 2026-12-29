@@ -500,6 +500,92 @@
     color: #f8fafc;
   }
 
+  .foy-goal {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.6;
+    color: #cbd5e1;
+  }
+
+  .code-steps {
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid rgba(51, 65, 85, 0.75);
+    border-radius: 8px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .code-steps-title {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .code-step-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(51, 65, 85, 0.5);
+    font-size: 0.89rem;
+    line-height: 1.6;
+    color: #dbe4f0;
+  }
+
+  .code-step-item:first-of-type {
+    border-top: none;
+    padding-top: 0;
+  }
+
+  .code-step-tok {
+    align-self: flex-start;
+    font-family: var(--font-mono);
+    font-size: 0.81rem;
+    color: #7dd3fc;
+    background: #0d1117;
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    padding: 2px 7px;
+    border-radius: 5px;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  .verbal-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .verbal-item {
+    padding: 10px 12px;
+    background: rgba(15, 23, 42, 0.5);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.89rem;
+    line-height: 1.62;
+    color: #dbe4f0;
+  }
+
+  .verbal-item strong {
+    display: block;
+    color: #f8fafc;
+    font-size: 0.91rem;
+    margin-bottom: 3px;
+  }
+
+  .verbal-item code {
+    font-family: var(--font-mono);
+    background: #0d1117;
+    color: #7dd3fc;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.83rem;
+  }
+
   /* Legacy cheat-table styling kept for Tests Kopya Kartı */
   .lesson-grid {
     display: flex;
@@ -1806,6 +1892,12 @@
       font-size: 0.92rem;
       line-height: 1.66;
     }
+    .code-steps {
+      padding: 10px 11px;
+    }
+    .verbal-item {
+      padding: 9px 10px;
+    }
     .foy-table-wrap {
       -webkit-overflow-scrolling: touch;
     }
@@ -1993,16 +2085,12 @@
       title: '1. Stored Procedure (Saklı Yordamlar)',
       subtitle: 'Ders föyü özeti → 4 Kolay · 4 Orta · 2 Zor boşluk doldurma',
       lesson: {
-        lead: '<strong>Stored Procedure (Saklı Yordam)</strong>, veritabanının içine kaydedilmiş hazır bir SQL programıdır. Her seferinde uzun sorgu göndermek yerine adını ve parametrelerini verip <code>EXEC</code> ile çalıştırırsın.',
+        lead: '<strong>Stored Procedure (Saklı Yordam)</strong>, veritabanına kaydedip isimle çağırabildiğin hazır T-SQL bloğudur. Sınavda bu konudan aşağıdaki <strong>4 temel kod kalıbı</strong> çıkar.',
         sections: [
           {
-            title: 'Stored Procedure Nedir? En Basit Hali',
-            text: `<ul>
-              <li><strong>Önceden derlenir:</strong> Execution Plan önbellekte tutulur, her çağrıda hızlı çalışır.</li>
-              <li><strong>Ağ trafiğini azaltır:</strong> Uzun SQL cümlesi yerine sadece prosedür adı gönderilir.</li>
-              <li><strong>SQL Injection koruması:</strong> Parametreli çalıştığı için güvenlidir ve iş mantığını merkezileştirir.</li>
-            </ul>`,
-            codeTitle: 'Örnek 1 · Basit Parametreli Prosedür',
+            title: 'Kalıp 1 · Basit Parametreli Prosedür',
+            goal: 'Dışarıdan bir şehir adı alır, sadece o şehirdeki müşterileri sıralı getirir.',
+            codeTitle: 'Örnek 1 · dbo.usp_SehreGoreMusteriler',
             code: `CREATE OR ALTER PROCEDURE dbo.usp_SehreGoreMusteriler
     @Sehir NVARCHAR(50)
 AS
@@ -2015,19 +2103,17 @@ BEGIN
 END;
 GO
 EXEC dbo.usp_SehreGoreMusteriler @Sehir = N'Ordu';`,
-            note: 'Saklı yordamlar <strong>SELECT veya WHERE içinde kullanılamaz</strong>; her zaman <code>EXEC</code> (veya <code>EXECUTE</code>) ile çağrılır.'
+            steps: [
+              ['CREATE OR ALTER PROCEDURE dbo.usp_...', 'Prosedür yoksa oluşturur, zaten varsa eskisinin üzerine günceller.'],
+              ['@Sehir NVARCHAR(50)', 'Dışarıdan gönderilecek girdidir; çağırırken <code>@Sehir = N\'Ordu\'</code> diye doldurulur.'],
+              ['SET NOCOUNT ON;', 'Sonuçla beraber giden gereksiz <em>"(X rows affected)"</em> mesajını kapatır.'],
+              ["EXEC dbo.usp_... @Sehir = N'Ordu';", 'Prosedür <code>SELECT</code> içinde çağrılamaz; mutlaka <code>EXEC</code> (veya <code>EXECUTE</code>) ile çalıştırılır.']
+            ]
           },
           {
-            title: 'Sınavın İki Klasik Teori Kuralı: SET NOCOUNT ON ve sp_ Öneki',
-            text: `<ul>
-              <li><strong><code>SET NOCOUNT ON;</code>:</strong> Her <code>INSERT/UPDATE/DELETE</code> sonrasında istemciye gönderilen <em>"(X rows affected)"</em> bilgi mesajını kapatır; ağ trafiğini azaltır.</li>
-              <li><strong>Neden <code>sp_</code> yerine <code>usp_</code> kullanılır?</strong> SQL Server, <code>sp_</code> ile başlayan bir prosedür çağrıldığında önce aktif veritabanına değil her zaman <strong><code>master</code></strong> veritabanına bakar. Bu da gereksiz arama maliyeti ve isim çakışması riski yaratır.</li>
-            </ul>`
-          },
-          {
-            title: 'Opsiyonel (Varsayılan Değerli) Parametreler',
-            text: '<p>Bir parametreye varsayılan olarak <code>= NULL</code> verirsen çağrıda o parametreyi göndermek zorunda kalmazsın. <code>WHERE</code> içinde <code>IS NULL</code> kontrolü o filtreyi otomatik atlar.</p>',
-            codeTitle: 'Örnek 2 · Opsiyonel Parametreli Arama',
+            title: 'Kalıp 2 · Opsiyonel (= NULL) Parametreli Arama',
+            goal: 'Parametrelerden birini göndermesen de hata vermeden çalışan esnek arama sorgusu.',
+            codeTitle: 'Örnek 2 · dbo.usp_UrunAra',
             code: `CREATE OR ALTER PROCEDURE dbo.usp_UrunAra
     @KategoriID INT = NULL,
     @MinFiyat DECIMAL(10,2) = NULL
@@ -2040,13 +2126,18 @@ BEGIN
       AND (@MinFiyat IS NULL OR BirimFiyat >= @MinFiyat);
 END;
 GO
-EXEC dbo.usp_UrunAra @MinFiyat = 10000; -- @KategoriID gönderilmedi, atlanır`,
-            note: 'SQL\'de NULL kontrolü <code>= NULL</code> ile değil mutlaka <strong><code>IS NULL</code></strong> ile yapılır.'
+EXEC dbo.usp_UrunAra @MinFiyat = 10000;`,
+            steps: [
+              ['@KategoriID INT = NULL', 'Varsayılan değer <code>NULL</code> olduğu için çağrıda bu parametreyi yazmak zorunlu değildir.'],
+              ['(@KategoriID IS NULL OR KategoriID = @KategoriID)', 'Parametre gönderilmediyse sol taraf doğru olur, o şart atlanır. Gönderildiyse sağ taraf çalışıp filtreler.'],
+              ['EXEC dbo.usp_UrunAra @MinFiyat = 10000;', '<code>@KategoriID</code> verilmediği için tüm kategorilerde fiyatı 10000 ve üstü olan ürünleri getirir.']
+            ],
+            warn: 'SQL\'de NULL kontrolü <code>= NULL</code> ile değil, mutlaka <strong><code>IS NULL</code></strong> ile yapılır.'
           },
           {
-            title: 'OUTPUT Parametresi ile Dışarı Değer Döndürme',
-            text: '<p>Bir prosedürden dışarıya birden fazla sonuç değeri (ör. hem sipariş sayısı hem toplam kargo) almak için <code>OUTPUT</code> parametresi kullanılır.</p>',
-            codeTitle: 'Örnek 3 · OUTPUT ile Çoklu Değer Döndürme',
+            title: 'Kalıp 3 · OUTPUT ile Dışarı Değer Döndürme',
+            goal: 'Tablo listesi yerine bir müşterinin sipariş sayısını ve toplam kargosunu iki değişken içine alır.',
+            codeTitle: 'Örnek 3 · dbo.usp_MusteriOzet',
             code: `CREATE OR ALTER PROCEDURE dbo.usp_MusteriOzet
     @MusteriID INT,
     @SiparisSayisi INT OUTPUT,
@@ -2065,13 +2156,20 @@ DECLARE @Adet INT, @Kargo DECIMAL(12,2);
 EXEC dbo.usp_MusteriOzet
     @MusteriID = 1,
     @SiparisSayisi = @Adet OUTPUT,
-    @ToplamKargo = @Kargo OUTPUT;`,
-            warn: 'En sık hata: <strong><code>OUTPUT</code></strong> anahtar kelimesi hem prosedür tanımında hem de <code>EXEC</code> çağrısında yazılmalıdır. Çağrıda unutursan değişken NULL kalır!'
+    @ToplamKargo = @Kargo OUTPUT;
+SELECT @Adet AS SiparisSayisi, @Kargo AS ToplamKargo;`,
+            steps: [
+              ['@SiparisSayisi INT OUTPUT', '<code>OUTPUT</code> etiketi bu parametrenin içeri değer almak için değil, dışarı sonuç taşımak için olduğunu söyler.'],
+              ['ISNULL(SUM(KargoUcreti), 0)', 'Müşterinin hiç siparişi yoksa <code>SUM</code> sonucu <code>NULL</code> yerine temizce <code>0</code> gelir.'],
+              ['DECLARE @Adet INT, @Kargo DECIMAL(12,2);', 'Prosedürün döndüreceği değerleri yakalamak için dışarıda iki boş değişken açılır.'],
+              ['@SiparisSayisi = @Adet OUTPUT', 'Sonucu <code>@Adet</code> içine aktarır; çağrı bittikten sonra <code>SELECT</code> ile okunur.']
+            ],
+            warn: '<strong><code>OUTPUT</code></strong> hem prosedür tanımında hem <code>EXEC</code> çağrısında yazılmak zorundadır. Çağrıda unutursan dışarıdaki değişken <code>NULL</code> kalır.'
           },
           {
-            title: 'Hata Yönetimi: TRY...CATCH, THROW ve SCOPE_IDENTITY()',
-            text: '<p>Güvenli ekleme prosedürlerinde riskli komutlar <code>BEGIN TRY ... END TRY</code> içine alınır. Kural ihlalinde <code>50000</code> üstü kodla <code>THROW</code> fırlatılır; yeni oluşan otomatik ID <code>SCOPE_IDENTITY()</code> ile alınır.</p>',
-            codeTitle: 'Örnek 4 · Hata Kontrollü Kategori Ekleme',
+            title: 'Kalıp 4 · Hata Yakalama (TRY...CATCH, THROW, SCOPE_IDENTITY)',
+            goal: 'Aynı isimde kategori zaten varsa eklemeyi reddeder; yoksa ekleyip yeni oluşan ID\'yi geri verir.',
+            codeTitle: 'Örnek 4 · dbo.usp_KategoriEkle',
             code: `CREATE OR ALTER PROCEDURE dbo.usp_KategoriEkle
     @KategoriAdi NVARCHAR(100),
     @YeniID INT OUTPUT
@@ -2087,21 +2185,22 @@ BEGIN
     END TRY
     BEGIN CATCH
         SET @YeniID = -1;
-        THROW; -- Parametresiz THROW: hatayı çağırana aynen iletir
+        THROW;
     END CATCH;
-END;`
+END;`,
+            steps: [
+              ['BEGIN TRY ... END TRY', 'İçindeki satırlarda hata çıkarsa program çökmez, anında aşağıdaki <code>CATCH</code> bloğuna atlar.'],
+              ["THROW 50102, N'...', 1;", 'Kendi özel hatamızı fırlatır (özel kod <code>50000</code> ve üstü olmalıdır).'],
+              ['SET @YeniID = SCOPE_IDENTITY();', 'Az önce yapılan <code>INSERT</code> ile üretilen son otomatik <code>IDENTITY</code> numarasını alır.'],
+              ['SET @YeniID = -1; THROW;', 'Hata olduysa dışarıya <code>-1</code> yazar ve parametresiz <code>THROW;</code> ile hatayı çağırana aynen iletir.']
+            ]
           }
         ],
-        traps: [
-          '<code>OUTPUT</code> kelimesini sadece tanımda yazıp <code>EXEC</code> çağrısında unutma.',
-          '<code>sp_</code> önekinde SQL Server önce <strong><code>master</code></strong> veritabanına bakar.',
-          'NULL kontrolünde <code>= NULL</code> değil <strong><code>IS NULL</code></strong> yaz.',
-          'İsimlerde tire (<code>-</code>) yerine alt çizgi (<code>_</code>) kullan.'
-        ],
-        quickCheck: [
-          ['SET NOCOUNT ON; kullanmanın amacı nedir?', 'Her DML sonrasında dönen <em>"(X rows affected)"</em> bilgi mesajını kapatarak ağ trafiğini ve uygulama performans kaybını azaltır.'],
-          ['OUTPUT parametresi kaç yerde yazılır?', 'İki yerde: prosedür başlığındaki parametre tanımında ve <code>EXEC</code> çağrısında değişkenden hemen sonra.'],
-          ['CATCH bloğunda parametresiz THROW; ne yapar?', 'Yakalanan hatayı orijinal numarası ve mesajıyla prosedürü çağıran uygulamaya aynen iletir.']
+        verbal: [
+          ['SET NOCOUNT ON; ne işe yarar?', 'Her <code>INSERT/UPDATE/DELETE</code> sonrasında istemciye giden <em>"(X rows affected)"</em> bilgi mesajını kapatır; ağ trafiğini ve uygulama tarafındaki gereksiz yükü azaltır.'],
+          ['Neden sp_ yerine usp_ kullanılır?', 'SQL Server, <code>sp_</code> ile başlayan bir prosedür çağrıldığında önce aktif veritabanına değil <strong><code>master</code></strong> veritabanına bakar. Bu da ekstra arama maliyeti ve isim çakışması riski yaratır.'],
+          ['Stored Procedure neden tercih edilir?', 'İlk çalışmada planı önbelleğe alınır (hızlıdır), uzun sorgu yerine sadece adı gider (az ağ trafiği), parametreli yapısıyla SQL Injection koruması sağlar ve iş mantığını tek yerde toplar.'],
+          ['Sınavda dikkat edilecek 2 küçük kural', 'Nesne adlarında tire (<code>-</code>) yerine alt çizgi (<code>_</code>) kullan. SP\'nin Transaction ile birleşmiş büyük örneği <strong>5. Transaction</strong> sekmesindeki <code>usp_GuvenliTransfer</code> prosedürüdür.']
         ]
       },
       cheatRows: [
@@ -2127,41 +2226,32 @@ END;`
       title: '2. User-Defined Functions (Kullanıcı Tanımlı Fonksiyonlar)',
       subtitle: 'Ders föyü özeti → 4 Kolay · 4 Orta · 2 Zor boşluk doldurma',
       lesson: {
-        lead: '<strong>UDF (Kullanıcı Tanımlı Fonksiyon)</strong>, doğrudan <code>SELECT</code>, <code>WHERE</code> ve <code>JOIN</code> içinde kullanılabilen ama <strong>tablo verisini değiştiremeyen</strong> (salt okunur) hesaplama yapısıdır.',
+        lead: '<strong>UDF (Kullanıcı Tanımlı Fonksiyon)</strong>, prosedürden farklı olarak doğrudan <code>SELECT</code>, <code>WHERE</code> ve <code>JOIN</code> içinde kullanılabilen ama <strong>veri değiştiremeyen</strong> hesaplama bloğudur. Sınavda <strong>3 fonksiyon türü</strong> sorulur.',
         sections: [
           {
-            title: 'Stored Procedure ile UDF Farkı (Ders Föyü Tablosu)',
-            text: '<p>Sınavda en sık karşılaştırılan iki yapının temel farkları şunlardır:</p>',
-            table: {
-              headers: ['Özellik', 'Stored Procedure', 'User-Defined Function (UDF)'],
-              rows: [
-                ['<code>SELECT</code> içinde kullanım', 'Hayır (<code>EXEC</code> ile çağrılır)', 'Evet (<code>SELECT</code>, <code>WHERE</code>, <code>JOIN</code> içinde)'],
-                ['Veri değiştirme (DML)', '<code>INSERT / UPDATE / DELETE</code> yapabilir', 'Yapamaz (salt okunurdur)'],
-                ['<code>TRY...CATCH</code> / Transaction', 'Kullanılabilir', 'Kullanılamaz'],
-                ['Türleri', 'User / System Procedure', 'Scalar, Inline TVF, Multi-Statement TVF']
-              ]
-            },
-            note: '<strong>Neden DML ve TRY...CATCH yasak?</strong> Fonksiyonlar sorgu içinde satır bazlı hesaplama içindir; veritabanı durumunda kalıcı değişiklik (yan etki / side-effect) yapmamaları gerekir.'
-          },
-          {
-            title: 'Tür 1: Scalar Function (Tek Değer Döndürür)',
-            text: '<p>Her satır için tek bir sonuç (sayı, metin veya tarih) döndürür. Örneğin bir fiyat için %20 KDV dahil tutar hesaplamak gibi.</p>',
-            codeTitle: 'Örnek 1 · Scalar UDF',
+            title: 'Kalıp 1 · Scalar Function (Tek Değer Döndürür)',
+            goal: 'Bir fiyat alır, %20 KDV dahil tek bir sayısal değer döndürür.',
+            codeTitle: 'Örnek 1 · dbo.fn_KdvliFiyat',
             code: `CREATE OR ALTER FUNCTION dbo.fn_KdvliFiyat (@Fiyat DECIMAL(10,2))
-RETURNS DECIMAL(12,2)   -- Başlıkta RETURNS (S harfli): dönüş tipi
+RETURNS DECIMAL(12,2)
 AS
 BEGIN
-    RETURN @Fiyat * 1.20; -- Gövdede RETURN (S'siz): hesaplanan değer
+    RETURN @Fiyat * 1.20;
 END;
 GO
 SELECT UrunAdi, BirimFiyat, dbo.fn_KdvliFiyat(BirimFiyat) AS KdvliTutar
 FROM dbo.Urunler;`,
-            warn: 'Başlıkta <strong><code>RETURNS</code></strong>, gövdede <strong><code>RETURN</code></strong> yazılır. Ayrıca çağırırken <strong><code>dbo.</code></strong> şema öneki zorunludur!'
+            steps: [
+              ['RETURNS DECIMAL(12,2)', 'Başlıkta <strong>S harfli</strong> <code>RETURNS</code> yazılır; dönecek değerin veri tipini bildirir.'],
+              ['BEGIN ... RETURN @Fiyat * 1.20; END;', 'Gövdede <strong>S\'siz</strong> <code>RETURN</code> ile hesaplanan tek değer geri verilir.'],
+              ['dbo.fn_KdvliFiyat(BirimFiyat)', 'Sütun gibi <code>SELECT</code> içinde çağrılır ve her satır için ayrı hesap yapar.']
+            ],
+            warn: 'Scalar fonksiyonu çağırırken <strong><code>dbo.</code></strong> şema önekini yazmak zorunludur.'
           },
           {
-            title: 'Tür 2: Inline Table-Valued Function (En Hızlı Tablo Fonksiyonu)',
-            text: '<p>Parametreli <code>VIEW</code> gibidir; <code>BEGIN...END</code> bloğu yoktur, tek bir <code>RETURN (SELECT ...)</code> ifadesiyle tablo döndürür.</p>',
-            codeTitle: 'Örnek 2 · Inline TVF',
+            title: 'Kalıp 2 · Inline Table-Valued Function (En Hızlı Tablo Fonksiyonu)',
+            goal: 'Girilen kategori ID\'ye göre aktif ürünleri tablo olarak döndürür (parametreli VIEW gibi).',
+            codeTitle: 'Örnek 2 · dbo.fn_KategoriUrunleri',
             code: `CREATE OR ALTER FUNCTION dbo.fn_KategoriUrunleri (@KategoriID INT)
 RETURNS TABLE
 AS
@@ -2172,27 +2262,35 @@ RETURN (
 );
 GO
 SELECT * FROM dbo.fn_KategoriUrunleri(1);`,
-            note: '<strong>Performans kuralı:</strong> Query Optimizer, <code>Inline TVF</code> sorgusunu ana sorguyla birleştirip (inline eder) indeksleri doğrudan kullanır. Büyük tablolarda daima bunu tercih et!'
+            steps: [
+              ['RETURNS TABLE', 'Tek sayı değil, bir tablo (satır ve sütunlar) döndüreceğini belirtir.'],
+              ['AS RETURN (SELECT ...);', 'Arada <code>BEGIN...END</code> yoktur; tek bir <code>SELECT</code> sorgusu doğrudan parantez içinde döner.'],
+              ['SELECT * FROM dbo.fn_KategoriUrunleri(1);', 'Tablo döndürdüğü için sütun gibi değil, <code>FROM</code> sonrasında tablo gibi çağrılır.']
+            ],
+            warn: 'Inline TVF içinde <strong><code>BEGIN...END</code> yazılmaz</strong>. Büyük tablolarda daima en hızlı TVF türüdür.'
           },
           {
-            title: 'Tür 3: Multi-Statement TVF (@Rapor Tablo Değişkeni)',
-            text: '<p>Birden fazla adım veya özel gruplama mantığı gerektiğinde bir tablo değişkeni (<code>@Rapor</code>) tanımlanıp içine satır doldurulur.</p>',
-            codeTitle: 'Örnek 3 · Multi-Statement TVF',
+            title: 'Kalıp 3 · Multi-Statement TVF (@Rapor Tablo Değişkeni)',
+            goal: 'Önce geçici bir tablo değişkeni kurar, içine gruplu ve koşullu müşteri özetini doldurup geri verir.',
+            codeTitle: 'Örnek 3 · dbo.fn_MusteriSegmentRaporu',
             code: `CREATE OR ALTER FUNCTION dbo.fn_MusteriSegmentRaporu ()
 RETURNS @Rapor TABLE (
     MusteriID INT,
     AdSoyad NVARCHAR(101),
-    Toplam DECIMAL(14,2),
+    ToplamHarcama DECIMAL(14,2),
     Segment NVARCHAR(20)
 )
 AS
 BEGIN
-    INSERT INTO @Rapor (MusteriID, AdSoyad, Toplam, Segment)
+    INSERT INTO @Rapor (MusteriID, AdSoyad, ToplamHarcama, Segment)
     SELECT m.MusteriID,
            m.Ad + N' ' + m.Soyad,
            ISNULL(SUM(sd.Adet * sd.BirimFiyat), 0),
            CASE
-               WHEN ISNULL(SUM(sd.Adet * sd.BirimFiyat), 0) >= 50000 THEN N'VIP'
+               WHEN ISNULL(SUM(sd.Adet * sd.BirimFiyat), 0) >= 50000
+                   THEN N'VIP'
+               WHEN ISNULL(SUM(sd.Adet * sd.BirimFiyat), 0) >= 15000
+                   THEN N'Altın'
                ELSE N'Standart'
            END
     FROM dbo.Musteriler m
@@ -2200,21 +2298,30 @@ BEGIN
         ON m.MusteriID = s.MusteriID AND s.Durum <> N'İptal'
     LEFT JOIN dbo.SiparisDetay sd ON s.SiparisID = sd.SiparisID
     GROUP BY m.MusteriID, m.Ad, m.Soyad;
-    RETURN; -- Tablo adı yazılmaz, boş RETURN; kullanılır
-END;`,
-            warn: '<code>@Rapor</code> tablo değişkeni için istatistik tutulmadığından <strong>Multi-Statement TVF</strong> büyük tablolarda kötü Execution Plan üretebilir. En sonda <code>RETURN @Rapor;</code> değil boş <strong><code>RETURN;</code></strong> yazılır.'
+    RETURN;
+END;
+GO
+SELECT * FROM dbo.fn_MusteriSegmentRaporu() ORDER BY ToplamHarcama DESC;`,
+            steps: [
+              ['RETURNS @Rapor TABLE (...)', 'İçi doldurulacak geçici tablo değişkeninin kolonlarını baştan elle tanımlar.'],
+              ['INSERT INTO @Rapor ... SELECT ...', 'Normal bir tabloya ekler gibi <code>@Rapor</code> içine satır doldurur.'],
+              ["LEFT JOIN ... AND s.Durum <> N'İptal'", 'İptal edilmemiş siparişleri bağlar; <code>LEFT JOIN</code> sayesinde siparişi olmayan müşteriler de listede kalır.'],
+              ['RETURN;', 'En sonda <code>RETURN @Rapor;</code> değil, tablo adı yazmadan <strong>boş <code>RETURN;</code></strong> yazılır.']
+            ]
           }
         ],
-        traps: [
-          'Başlıkta <code>RETURNS</code>, gövdede <code>RETURN</code> yaz.',
-          'Scalar fonksiyon çağrısında <code>dbo.</code> önekini unutma.',
-          'Inline TVF içinde <code>BEGIN...END</code> yazılmaz.',
-          'Multi-Statement TVF sonunda tablo adı olmadan boş <code>RETURN;</code> yazılır.'
-        ],
-        quickCheck: [
-          ['UDF içinde neden INSERT/UPDATE/DELETE ve TRY...CATCH yasaktır?', 'Yan etki (side-effect) yaratmamaları ve sorgu optimizasyonu güvenliği için salt okunur tasarlanmışlardır.'],
-          ['Büyük tablolarda Inline TVF mi, Multi-Statement TVF mi seçilir?', '<strong>Inline TVF</strong>; çünkü ana sorguya gömülüp indeksleri kullanır. Multi-Statement TVF istatistik tutmayan tablo değişkeni kullanır.'],
-          ['Scalar fonksiyon ile Inline TVF çağrım farkı nedir?', 'Scalar fonksiyon <code>SELECT dbo.fn_Ad(Kolon)</code> şeklinde sütun gibi; TVF ise <code>SELECT * FROM dbo.fn_Ad(1)</code> şeklinde tablo gibi çağrılır.']
+        table: {
+          headers: ['Özellik', 'Stored Procedure', 'User-Defined Function (UDF)'],
+          rows: [
+            ['<code>SELECT</code> içinde kullanım', 'Hayır (<code>EXEC</code> ile çağrılır)', 'Evet (<code>SELECT</code>, <code>WHERE</code>, <code>JOIN</code> içinde)'],
+            ['Veri değiştirme (DML)', '<code>INSERT / UPDATE / DELETE</code> yapabilir', 'Yapamaz (salt okunur)'],
+            ['<code>TRY...CATCH</code> / Transaction', 'Kullanılabilir', 'Kullanılamaz'],
+            ['Türleri', 'User / System Procedure', 'Scalar, Inline TVF, Multi-Statement TVF']
+          ]
+        },
+        verbal: [
+          ['UDF içinde neden INSERT/UPDATE/DELETE ve TRY...CATCH yasaktır?', 'Fonksiyonlar sorgu içinde satır bazlı hesaplama içindir; veritabanı durumunda kalıcı değişiklik (yan etki / side-effect) yapmamaları gerekir. Sorgu optimizasyonunu bozmamak için SQL Server bunları yasaklar.'],
+          ['Büyük tablolarda Inline TVF mi, Multi-Statement TVF mi?', '<strong>Inline TVF</strong> tercih edilir. SQL Server bu sorguyu ana sorguyla birleştirip (inline eder) indeksleri doğrudan kullanır. Multi-Statement TVF ise istatistik tutmayan <code>@Rapor</code> tablo değişkeni kullandığı için büyük tablolarda kötü plan üretebilir.']
         ]
       },
       cheatRows: [
@@ -2239,94 +2346,98 @@ END;`,
       title: '3. Index Mimarisi ve Bakım',
       subtitle: 'Ders föyü özeti → 4 Kolay · 4 Orta · 2 Zor boşluk doldurma',
       lesson: {
-        lead: '<strong>Index</strong>, kalın bir kitabın arkasındaki fihrist gibidir. İndeks yoksa SQL Server tüm tabloyu baştan sona tarar (<code>Scan</code>); uygun indeks varsa doğrudan hedef satıra atlar (<code>Seek</code>).',
+        lead: '<strong>Index</strong>, sorgunun tüm tabloyu baştan sona okuması (<code>Scan</code>) yerine doğrudan aranan satıra atlamasını (<code>Seek</code>) sağlar. Sınavda kod tarafında şu <strong>4 temel kalıp</strong> sorulur.',
         sections: [
           {
-            title: 'Execution Plan Sözlüğü ve Gözlem Araçları',
-            text: '<p>SSMS\'te indeksi test etmek için <strong>Actual Execution Plan (<code>Ctrl + M</code>)</strong> ve <strong><code>SET STATISTICS IO ON;</code></strong> birlikte açılır. Messages sekmesindeki <code>logical reads</code> RAM\'den okunan toplam 8 KB Page sayısıdır.</p>',
-            table: {
-              headers: ['Plan Kutucuğu', 'Anlamı'],
-              rows: [
-                ['<code>Table Scan</code>', 'Tabloda Clustered Index yoktur (<strong><code>Heap</code></strong> / Yığın); tüm sayfalar taranır.'],
-                ['<code>Clustered Index Scan</code>', 'Clustered Index var ama uygun filtre/indeks olmadığı için tüm tablo okunmuştur.'],
-                ['<code>Index Seek</code>', 'En ideal erişim: B-Tree ağacından nokta atışı hedef satıra gidilmiştir.'],
-                ['<code>Key Lookup</code>', 'Ekstra maliyet! İndeks satırı buldu ama eksik kolonlar için ana tabloya ikinci kez zıpladı.']
-              ]
-            },
-            note: 'Tabloda 5–10 satır varken Optimizer bazen Scan seçebilir (küçük tablo tuzağı). Lab\'da test için geçici olarak <code>WITH (INDEX(IndeksAdi))</code> kullanılır.'
-          },
-          {
-            title: 'Clustered Index (Kümelenmiş — Tablo Başına En Fazla 1)',
-            text: '<p>Veriyi disk üzerinde <strong>fiziksel olarak sıralar</strong>; bu yüzden bir tabloda en fazla <strong>1 adet</strong> olabilir. <code>PRIMARY KEY</code> otomatik Clustered Index kurar, ama <strong><code>FOREIGN KEY</code> otomatik indeks almaz</strong>.</p>',
-            codeTitle: 'Örnek 1 · PK Clustered Index & FK Non-Clustered Index',
-            code: `-- MusteriID (PK) üzerinde otomatik Clustered Index vardır -> Clustered Index Seek
-SELECT MusteriID, Ad, Soyad, Sehir
-FROM dbo.Musteriler
-WHERE MusteriID = 1;
-
--- Foreign Key (KategoriID) otomatik indeks almaz; JOIN için elle eklenir:
+            title: 'Kalıp 1 · Foreign Key İndeksi ve Covering Index (INCLUDE)',
+            goal: 'JOIN kolonunu hızlandırır ve SELECT\'teki ek kolonları indekse dahil edip Key Lookup\'ı sıfırlar.',
+            codeTitle: 'Örnek 1 · Non-Clustered ve Covering Index',
+            code: `-- Foreign Key (KategoriID) otomatik indeks almaz; elle eklenir:
 CREATE NONCLUSTERED INDEX IX_Urunler_KategoriID
-ON dbo.Urunler (KategoriID);`,
-            note: '<code>PRIMARY KEY</code> otomatik Clustered Index kurar ama <strong><code>FOREIGN KEY</code> otomatik indeks almaz</strong>. İndeks adı ile tablo adı arasına her zaman <strong><code>ON</code></strong> yazılır.'
-          },
-          {
-            title: 'Non-Clustered ve Covering Index (INCLUDE)',
-            text: '<p>Normal Non-Clustered Index\'te eksik kolonlar <strong><code>Key Lookup</code></strong> maliyetine yol açar. <code>INCLUDE (...)</code> bu kolonları arama ağacını şişirmeden sadece en alt yaprak (Leaf) seviyesine ekler → Key Lookup sıfırlanır.</p>',
-            codeTitle: 'Örnek 2 · Covering Index ile Key Lookup Sıfırlama',
-            code: `-- Sorgu: SELECT SiparisID, MusteriID, KargoUcreti
---        FROM dbo.Siparisler WHERE SiparisTarihi >= ...
+ON dbo.Urunler (KategoriID);
+
+-- Hedef sorgu: SELECT SiparisID, MusteriID, KargoUcreti
+--              FROM dbo.Siparisler WHERE SiparisTarihi >= ...
 CREATE NONCLUSTERED INDEX IX_Siparisler_Tarih_Covering
 ON dbo.Siparisler (SiparisTarihi ASC)
-INCLUDE (MusteriID, KargoUcreti);`
+INCLUDE (MusteriID, KargoUcreti);`,
+            steps: [
+              ['ON dbo.Siparisler (SiparisTarihi ASC)', '<code>WHERE</code> koşulundaki kolon parantez içine (arama anahtarına) yazılır. İndeks adı ile tablo arasında her zaman <strong><code>ON</code></strong> vardır.'],
+              ['INCLUDE (MusteriID, KargoUcreti)', 'Sadece <code>SELECT</code> edilen kolonlar ağacı şişirmeden yaprak seviyesine eklenir; böylece ana tabloya dönüp <code>Key Lookup</code> yapılmaz.'],
+              ["SiparisID neden INCLUDE'da yok?", '<code>SiparisID</code> tablonun Primary Key\'i (Clustered Index anahtarı) olduğu için Non-Clustered indeksin içinde zaten otomatik bulunur.']
+            ]
           },
           {
-            title: 'Bileşik İndeks — En Sol Kolon Kuralı',
-            text: '<p><code>(KategoriID, BirimFiyat)</code> indeksi önce <code>KategoriID</code>\'ye, aynı kategori içinde <code>BirimFiyat</code>\'a göre dizilir. Bu yüzden ilk kolon filtrede yoksa motor ağaçta atlayamaz.</p>',
-            codeTitle: 'Örnek 3 · Hangi Sorgu Seek, Hangisi Scan Yapar?',
+            title: 'Kalıp 2 · Bileşik İndeks — En Sol Kolon Kuralı',
+            goal: 'İki kolonlu indekste hangi WHERE koşulunun hızlı (Seek), hangisinin yavaş (Scan) çalışacağını gösterir.',
+            codeTitle: 'Örnek 2 · IX_Test (KategoriID, BirimFiyat)',
             code: `CREATE NONCLUSTERED INDEX IX_Test
 ON dbo.Urunler (KategoriID, BirimFiyat);
 
 SELECT UrunID FROM dbo.Urunler
-WHERE KategoriID = 1 AND BirimFiyat > 15000; -- Index Seek
+WHERE KategoriID = 1 AND BirimFiyat > 15000; -- Seek (hızlı)
 
 SELECT UrunID FROM dbo.Urunler
-WHERE KategoriID = 1;                        -- Index Seek
+WHERE KategoriID = 1;                        -- Seek (hızlı)
 
 SELECT UrunID FROM dbo.Urunler
-WHERE BirimFiyat > 15000;                    -- Index Scan!`
+WHERE BirimFiyat > 15000;                    -- Scan (yavaş!)`,
+            steps: [
+              ['(KategoriID, BirimFiyat)', 'Satırlar önce <code>KategoriID</code>\'ye, aynı kategori içinde <code>BirimFiyat</code>\'a göre sıralanır (önce soyad, sonra ad gibi).'],
+              ['İlk iki SELECT -> Index Seek', 'En soldaki kolon (<code>KategoriID</code>) <code>WHERE</code> içinde olduğu için motor ağaçtan hedefe doğrudan atlar.'],
+              ['Üçüncü SELECT -> Index Scan', 'İlk kolon filtrede yok; motor baştan sona tüm yaprak sayfalarını taramak zorunda kalır.']
+            ]
           },
           {
-            title: 'SARGable Sorgu, Filtered Index ve İndeks Bakımı',
-            text: '<p><code>WHERE</code> içinde kolon üzerine fonksiyon (<code>YEAR(Tarih) = 2026</code>) yazmak indeksi öldürür. Aralık yazarak SARGable hale getirilir. Küçük bir alt küme için <strong>Filtered Index</strong> diskten tasarruf sağlar.</p>',
-            codeTitle: 'Örnek 4 · SARGable + Filtered + Bakım',
-            code: `-- SARGable tarih aralığı (YEAR() yerine):
-SELECT SiparisID FROM dbo.Siparisler
+            title: 'Kalıp 3 · SARGable Sorgu + Filtered Index',
+            goal: 'Kolon üzerinde fonksiyon kullanmayı bırakıp tarih aralığı yazar ve sadece İptal satırlarını indeksler.',
+            codeTitle: 'Örnek 3 · Aralık Sorgusu ve Filtered Index',
+            code: `-- YANLIŞ (YEAR() indeksi bozar -> Scan):
+-- WHERE YEAR(SiparisTarihi) = 2026 AND Durum = N'İptal';
+
+-- DOĞRU (SARGable tarih aralığı -> Seek):
+SELECT SiparisID, MusteriID, SiparisTarihi
+FROM dbo.Siparisler
 WHERE SiparisTarihi >= '2026-01-01'
   AND SiparisTarihi <  '2027-01-01'
   AND Durum = N'İptal';
 
--- Filtered Index: yalnızca ~%10 İptal kayıtlarını indeksler
+-- Filtered Index: sadece ~%10 İptal satırlarını indeksler
 CREATE NONCLUSTERED INDEX IX_Siparisler_Iptal_Filtered
 ON dbo.Siparisler (SiparisTarihi)
 INCLUDE (MusteriID)
-WHERE Durum = N'İptal';
+WHERE Durum = N'İptal';`,
+            steps: [
+              ['YEAR(SiparisTarihi) = 2026 neden yanlış?', 'Kolon bir fonksiyonun içine girince SQL Server indeksin sıralamasını kullanamaz, tüm tabloyu tarar.'],
+              [">= '2026-01-01' AND < '2027-01-01'", 'Aralık yazıldığında kolon çıplak kalır; motor doğrudan 2026 başlangıç sayfasına atlar.'],
+              ["WHERE Durum = N'İptal' (indeks sonunda)", 'Tüm siparişler yerine sadece İptal satırlarını indekse alır; disk ve bakım maliyeti küçülür.']
+            ]
+          },
+          {
+            title: 'Kalıp 4 · Performans Ölçme, İndeks Bakımı ve Silme',
+            goal: 'Sorgunun kaç sayfa okuduğunu ölçer, parçalanan indeksi onarır ve listeler/siler.',
+            codeTitle: 'Örnek 4 · Ölçüm, Bakım ve Yönetim',
+            code: `SET STATISTICS IO ON;
 
--- Bakım: REORGANIZE (%5-30) | DISABLE (ETL) | REBUILD (%30+ / tekrar aç)
-ALTER INDEX IX_Siparisler_Iptal_Filtered ON dbo.Siparisler REORGANIZE;
-ALTER INDEX IX_Siparisler_Iptal_Filtered ON dbo.Siparisler REBUILD;
-EXEC sp_helpindex 'dbo.Siparisler';`
+ALTER INDEX IX_Siparisler_Iptal_Filtered
+ON dbo.Siparisler REORGANIZE; -- Hafif (%5-%30)
+
+ALTER INDEX IX_Siparisler_Iptal_Filtered
+ON dbo.Siparisler REBUILD;    -- Ağır (%30+ / DISABLE sonrası)
+
+EXEC sp_helpindex 'dbo.Siparisler';
+DROP INDEX IX_Siparisler_Iptal_Filtered ON dbo.Siparisler;`,
+            steps: [
+              ['SET STATISTICS IO ON; + Ctrl + M', 'Messages sekmesindeki <code>logical reads</code> (RAM\'den okunan 8 KB sayfa sayısı) ile indeksi önce/sonra kıyaslarsın.'],
+              ['REORGANIZE vs REBUILD', '<code>%5–%30</code> arası hafif parçalanmada <code>REORGANIZE</code>; <code>%30</code> üstünde veya <code>DISABLE</code> sonrası tekrar açarken <code>REBUILD</code> kullanılır.'],
+              ['DROP INDEX ... ON Tablo;', 'Silme komutunda da indeks adı ile tablo adı arasına <strong><code>ON</code></strong> yazılır.']
+            ]
           }
         ],
-        traps: [
-          '<code>WHERE YEAR(Tarih) = 2026</code> yazmak indeksi öldürür; daima SARGable tarih aralığı (<code>&gt;=</code> / <code>&lt;</code>) kullan.',
-          '<code>CREATE ... INDEX IX_Ad ON Tablo (...)</code> ve <code>DROP INDEX ... ON ...</code> komutlarında <strong><code>ON</code></strong> kelimesini unutma.',
-          'Bileşik indekste (<em>En Sol Kolon Kuralı</em>) ilk kolon filtrede yoksa motor <code>Index Scan</code> yapar.',
-          '<code>PRIMARY KEY</code> otomatik Clustered Index kurar, <code>FOREIGN KEY</code> kurmaz.'
-        ],
-        quickCheck: [
-          ['Bir tabloda en fazla kaç Clustered Index bulunur? Yoksa tabloya ne denir?', 'En fazla <strong>1 adet</strong> bulunabilir (fiziksel sıralamayı belirler). Hiç yoksa tabloya <strong>Heap</strong> denir.'],
-          ['Covering Index\'te INCLUDE ne işe yarar?', 'Sorgudaki ek sütunları arama ağacını büyütmeden yaprak (Leaf) seviyesine ekler ve <strong>Key Lookup</strong> maliyetini sıfırlar.'],
-          ['Hafif (%5-30) ve ağır (%30+) parçalanmada hangi bakım komutları kullanılır?', 'Hafif parçalanmada <code>REORGANIZE</code>, ağır parçalanmada veya <code>DISABLE</code> sonrası tekrar açarken <code>REBUILD</code> kullanılır.']
+        verbal: [
+          ['Bir tabloda en fazla kaç Clustered Index olur? Yoksa ne denir?', 'En fazla <strong>1 adet</strong> (veriyi diskte fiziksel sıralar; <code>PRIMARY KEY</code> otomatik kurar, <code>FOREIGN KEY</code> kurmaz). Hiç yoksa tabloya <strong><code>Heap</code></strong> (Yığın) denir ve aramalar <code>Table Scan</code> yapar.'],
+          ['Table Scan, Index Scan, Index Seek ve Key Lookup farkı', '<code>Table Scan</code>: indeks yok, tüm tablo okunur. <code>Index Scan</code>: indeks var ama baştan sona taranıyor. <code>Index Seek</code>: en ideal nokta atışı erişim. <code>Key Lookup</code>: eksik kolon için ana tabloya yapılan ekstra zıplama.'],
+          ['Küçük tablo tuzağı', 'Tabloda 5–10 satır varken Optimizer tüm tabloyu tek seferde okumayı ucuz bulup Scan seçebilir. Lab\'da indeksi zorlamak için geçici <code>WITH (INDEX(IndeksAdi))</code> yazılır.']
         ]
       },
       cheatRows: [
@@ -2352,36 +2463,12 @@ EXEC sp_helpindex 'dbo.Siparisler';`
       title: '4. DML Tetikleyicileri (Triggers)',
       subtitle: 'Ders föyü özeti → 4 Kolay · 4 Orta · 2 Zor boşluk doldurma',
       lesson: {
-        lead: '<strong>DML Trigger (Tetikleyici)</strong>, <code>EXEC</code> ile çağrılamayan; tabloda <code>INSERT</code>, <code>UPDATE</code> veya <code>DELETE</code> olduğunda SQL Server tarafından otomatik devreye alınan özel saklı yordamdır.',
+        lead: '<strong>DML Trigger</strong>, tabloda <code>INSERT</code>, <code>UPDATE</code> veya <code>DELETE</code> olduğunda SQL Server\'ın otomatik çalıştırdığı koddur (<code>EXEC</code> ile çağrılmaz). Sınavda <strong>3 ana senaryo kalıbı</strong> çıkar.',
         sections: [
           {
-            title: 'Sanal Bellek Tabloları: INSERTED ve DELETED',
-            text: '<p>Tetikleyici çalıştığı an RAM\'de yalnızca o işlem boyunca yaşayan iki sanal tablo oluşur. SQL Server\'da <strong>ayrı bir <code>UPDATED</code> tablosu YOKTUR!</strong></p>',
-            table: {
-              headers: ['DML İşlemi', 'INSERTED Tablosu', 'DELETED Tablosu'],
-              rows: [
-                ['<code>INSERT</code>', 'Dolu (yeni eklenen satırlar)', 'Boş'],
-                ['<code>DELETE</code>', 'Boş', 'Dolu (silinen eski satırlar)'],
-                ['<code>UPDATE</code>', 'Dolu (güncel yeni hali)', 'Dolu (değişmeden önceki eski hali)']
-              ]
-            }
-          },
-          {
-            title: 'AFTER (veya FOR) vs. INSTEAD OF Karşılaştırması',
-            table: {
-              headers: ['Özellik', 'AFTER (veya FOR) Trigger', 'INSTEAD OF Trigger'],
-              rows: [
-                ['Çalışma Zamanı', 'Asıl DML tamamlandıktan <strong>sonra</strong> çalışır', 'Asıl DML\'i <strong>baypas eder</strong>; onun yerine çalışır'],
-                ['Kullanım Alanı', 'Yalnızca fiziksel tablolar (VIEW\'da yasak)', 'Tablolarda ve <strong>çok tablolu VIEW\'larda</strong>'],
-                ['Tipik Senaryo', 'Audit Log, stok düşme, <code>ROLLBACK</code>', 'Soft-Delete (silmeyip <code>AktifMi = 0</code> yapma)']
-              ]
-            },
-            warn: '<strong>Altın Kural:</strong> Trigger satır başına değil, <strong>komut (Statement) başına 1 kez</strong> çalışır! Tek bir UPDATE 50 satırı etkilese de trigger 1 kez çalışır; bu yüzden daima <code>JOIN</code> / <code>GROUP BY</code> (Set-Based) yaz.'
-          },
-          {
-            title: 'Senaryo 1 · Audit Log (AFTER UPDATE)',
-            text: '<p>Sadece <code>BirimFiyat</code> kolonu hedeflenip değer gerçekten değiştiğinde eski/yeni fiyatı ve kullanıcıyı (<code>SUSER_SNAME()</code>) log tablosuna yazar.</p>',
-            codeTitle: 'Örnek 1 · Fiyat Değişim Loglama',
+            title: 'Kalıp 1 · Audit Log — Fiyat Değişimini Kaydetme (AFTER UPDATE)',
+            goal: 'Bir ürünün fiyatı gerçekten değiştiğinde eski fiyatı, yeni fiyatı ve değiştiren kullanıcıyı log tablosuna yazar.',
+            codeTitle: 'Örnek 1 · dbo.trg_UrunFiyatDenetim',
             code: `CREATE OR ALTER TRIGGER dbo.trg_UrunFiyatDenetim
 ON dbo.Urunler
 AFTER UPDATE
@@ -2389,46 +2476,26 @@ AS
 BEGIN
     SET NOCOUNT ON;
     IF UPDATE(BirimFiyat)
+    BEGIN
         INSERT INTO dbo.UrunFiyatLog
             (UrunID, EskiFiyat, YeniFiyat, DegistirenKullanici)
         SELECT i.UrunID, d.BirimFiyat, i.BirimFiyat, SUSER_SNAME()
         FROM INSERTED i
         INNER JOIN DELETED d ON i.UrunID = d.UrunID
         WHERE i.BirimFiyat <> d.BirimFiyat;
-END;`
-          },
-          {
-            title: 'Senaryo 2 · Stok Kontrolü, Stok Düşme ve ROLLBACK (AFTER INSERT)',
-            text: '<p>Trigger, kendisini tetikleyen ana sorguyla aynı transaction içindedir. Yetersiz stok yakalandığında <code>RAISERROR</code> + <code>ROLLBACK TRANSACTION</code> tüm işlemi geri alır.</p>',
-            codeTitle: 'Örnek 2 · Satış Sonrası Stok Düşme (03_VT_II_I_06_Triggers.pdf)',
-            code: `CREATE OR ALTER TRIGGER dbo.trg_SatisSonrasiStokDus
-ON dbo.SiparisDetay
-AFTER INSERT
-AS
-BEGIN
-    SET NOCOUNT ON;
-    IF EXISTS (
-        SELECT 1
-        FROM dbo.Urunler u
-        INNER JOIN INSERTED i ON u.UrunID = i.UrunID
-        WHERE u.StokMiktari < i.Adet
-    )
-    BEGIN
-        RAISERROR(N'Yetersiz stok! Sipariş iptal edildi.', 16, 1);
-        ROLLBACK TRANSACTION;
-        RETURN;
     END;
-
-    UPDATE u SET u.StokMiktari = u.StokMiktari - i.Adet
-    FROM dbo.Urunler u
-    INNER JOIN INSERTED i ON u.UrunID = i.UrunID;
 END;`,
-            note: 'Toplu satış stok kontrolü trigger\'ında aynı üründen birden fazla satır gelebileceği için <code>INSERTED</code> tablosunda <strong><code>GROUP BY UrunID</code> + <code>SUM(Adet)</code></strong> ile toplam adet bulunur; yetersizse <code>IF @@ROWCOUNT &gt; 0</code> ile <code>ROLLBACK TRANSACTION</code> yapılır.'
+            steps: [
+              ['ON dbo.Urunler AFTER UPDATE', '<code>dbo.Urunler</code> tablosunda bir güncelleme bittikten hemen sonra otomatik çalışır.'],
+              ['IF UPDATE(BirimFiyat)', '<code>UPDATE</code> komutunda <code>BirimFiyat</code> kolonu yer almış mı diye hızlı kontrol eder (değer aynı kalsa bile true döner).'],
+              ['FROM INSERTED i INNER JOIN DELETED d', 'Aynı ürünün eski hali (<code>d</code>) ile yeni halini (<code>i</code>) ID üzerinden yan yana getirir.'],
+              ['WHERE i.BirimFiyat <> d.BirimFiyat', 'Fiyat gerçekten değişmediyse boşuna log yazmaz; değiştiyse <code>SUSER_SNAME()</code> ile kullanıcıyı da kaydeder.']
+            ]
           },
           {
-            title: 'Senaryo 3 · Soft-Delete (INSTEAD OF DELETE) ve Yönetim',
-            text: '<p>Kaydı diskten silmek yerine pasife çekmek (<code>AktifMi = 0</code>) için <code>INSTEAD OF DELETE</code> kullanılır.</p>',
-            codeTitle: 'Örnek 3 · Soft-Delete ve Kapat / Aç / Listele',
+            title: 'Kalıp 2 · Soft-Delete — Silmeyi Engelleme (INSTEAD OF DELETE)',
+            goal: 'DELETE atıldığında kaydı diskten silmek yerine sadece AktifMi = 0 yapıp pasife çeker.',
+            codeTitle: 'Örnek 2 · dbo.trg_UrunSoftDelete ve Yönetim',
             code: `CREATE OR ALTER TRIGGER dbo.trg_UrunSoftDelete
 ON dbo.Urunler
 INSTEAD OF DELETE
@@ -2440,23 +2507,74 @@ BEGIN
     INNER JOIN DELETED d ON u.UrunID = d.UrunID;
 END;
 GO
-DISABLE TRIGGER dbo.trg_UrunSoftDelete ON dbo.Urunler; -- Geçici kapat
-ENABLE TRIGGER  dbo.trg_UrunSoftDelete ON dbo.Urunler; -- Tekrar aç
+DISABLE TRIGGER dbo.trg_UrunSoftDelete ON dbo.Urunler;
+ENABLE TRIGGER  dbo.trg_UrunSoftDelete ON dbo.Urunler;
 SELECT name, OBJECT_NAME(parent_id) AS TabloAdi
 FROM sys.triggers
-WHERE parent_id > 0;`
+WHERE parent_id > 0;`,
+            steps: [
+              ['INSTEAD OF DELETE', 'Asıl <code>DELETE</code> komutunu hiç çalıştırmaz; onun yerine bu blok devreye girer.'],
+              ['INNER JOIN DELETED d ON u.UrunID = d.UrunID', 'Silinmek istenen satırların ID\'leri <code>DELETED</code> tablosundan okunur ve <code>AktifMi = 0</code> yapılır.'],
+              ['DISABLE / ENABLE TRIGGER & sys.triggers', 'Tetikleyiciyi silmeden geçici kapatıp açar. <code>parent_id</code> bağlı tablonun ID\'sidir; <code>parent_id &gt; 0</code> sadece tablo trigger\'larını listeler, <code>OBJECT_NAME(parent_id)</code> ID\'yi tablo adına çevirir.']
+            ],
+            warn: 'Soft-Delete testinden sonra diğer alıştırmalarda normal silme yapabilmek için trigger\'ı <code>DISABLE TRIGGER</code> veya <code>DROP TRIGGER</code> ile kapatmayı unutma.'
+          },
+          {
+            title: 'Kalıp 3 · Toplu Satış Stok Kontrolü ve ROLLBACK (AFTER INSERT)',
+            goal: 'Tek seferde birden fazla satır eklense bile toplam adedi hesaplar; stok yetmezse tüm siparişi geri alır.',
+            codeTitle: 'Örnek 3 · dbo.trg_SiparisDetay_StokDus',
+            code: `CREATE OR ALTER TRIGGER dbo.trg_SiparisDetay_StokDus
+ON dbo.SiparisDetay
+AFTER INSERT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    ;WITH Satilan AS (
+        SELECT UrunID, SUM(Adet) AS ToplamAdet
+        FROM INSERTED
+        GROUP BY UrunID
+    )
+    SELECT 1
+    FROM dbo.Urunler u
+    INNER JOIN Satilan s ON u.UrunID = s.UrunID
+    WHERE u.StokMiktari < s.ToplamAdet;
+
+    IF @@ROWCOUNT > 0
+    BEGIN
+        RAISERROR(N'Yetersiz stok! Sipariş geri alındı.', 16, 1);
+        ROLLBACK TRANSACTION;
+        RETURN;
+    END;
+
+    ;WITH Satilan AS (
+        SELECT UrunID, SUM(Adet) AS ToplamAdet
+        FROM INSERTED
+        GROUP BY UrunID
+    )
+    UPDATE u SET u.StokMiktari = u.StokMiktari - s.ToplamAdet
+    FROM dbo.Urunler u
+    INNER JOIN Satilan s ON u.UrunID = s.UrunID;
+END;`,
+            steps: [
+              [';WITH Satilan AS (... GROUP BY UrunID)', 'Aynı <code>INSERT</code> içinde aynı üründen 2 satır gelirse adetleri toplar (<code>SUM</code>); böylece stok eksik düşülmez.'],
+              ['WHERE u.StokMiktari < s.ToplamAdet', 'Stoktan fazla satılmak istenen tek bir ürün bile varsa sorgu en az 1 satır döndürür (<code>@@ROWCOUNT &gt; 0</code>).'],
+              ['RAISERROR(..., 16, 1); ROLLBACK TRANSACTION; RETURN;', 'Hata mesajı verir, ana ekleme işlemini de tamamen geri alır ve trigger\'dan çıkar.'],
+              ['UPDATE u SET u.StokMiktari = u.StokMiktari - s.ToplamAdet', 'Stok yeterliyse tüm ürünlerin stoğunu tek <code>JOIN</code> ile toplu olarak düşer.']
+            ]
           }
         ],
-        traps: [
-          '<code>UPDATED</code> adında sanal tablo <strong>yoktur</strong>; eski=<code>DELETED</code>, yeni=<code>INSERTED</code>.',
-          'Çok tablolu <code>VIEW</code> üzerine sadece <strong><code>INSTEAD OF</code></strong> trigger tanımlanabilir.',
-          '<code>INSTEAD OF DELETE</code> testinden sonra diğer alıştırmalarda kayıt silebilmek için <code>DISABLE TRIGGER</code> veya <code>DROP TRIGGER</code> ile kapatmayı unutma.',
-          'Tek satır varsayan <code>SELECT @id = UrunID FROM INSERTED</code> toplu işlemde veri kaybettirir.'
-        ],
-        quickCheck: [
-          ['UPDATE işleminde INSERTED ve DELETED ne tutar?', 'İkisi de doludur: eski hal <code>DELETED</code>\'de, güncel yeni hal <code>INSERTED</code>\'dedir.'],
-          ['Çok tablolu bir VIEW üzerine hangi trigger türü yazılır?', 'Yalnızca <strong><code>INSTEAD OF</code></strong> trigger tanımlanabilir.'],
-          ['50 satır güncelleyen tek UPDATE komutu trigger\'ı kaç kez çalıştırır?', '<strong>1 kez!</strong> Trigger satır başına değil komut (statement) başına çalışır.']
+        table: {
+          headers: ['DML İşlemi', 'INSERTED Tablosu', 'DELETED Tablosu'],
+          rows: [
+            ['<code>INSERT</code>', 'Dolu (yeni eklenen satırlar)', 'Boş'],
+            ['<code>DELETE</code>', 'Boş', 'Dolu (silinen satırlar)'],
+            ['<code>UPDATE</code>', 'Dolu (yeni hali)', 'Dolu (eski hali)']
+          ]
+        },
+        verbal: [
+          ['SQL Server\'da UPDATED diye bir sanal tablo var mı?', '<strong>Yoktur.</strong> Güncellemede eski değer <code>DELETED</code>\'de, yeni değer <code>INSERTED</code>\'dedir.'],
+          ['Çok tablolu VIEW üzerine hangi trigger yazılır?', 'Yalnızca <strong><code>INSTEAD OF</code></strong> trigger tanımlanabilir. SQL Server, View üzerinde <code>AFTER</code> trigger\'a izin vermez.'],
+          ['Altın kural: Trigger satır başına mı, komut başına mı çalışır?', '<strong>Komut (Statement) başına 1 kez</strong> çalışır. Tek <code>UPDATE</code> 50 satırı değiştirse de trigger 1 kez tetiklenir; bu yüzden <code>SELECT @id = ...</code> yerine daima <code>JOIN</code> / <code>GROUP BY</code> yazılır.']
         ]
       },
       cheatRows: [
@@ -2482,61 +2600,38 @@ WHERE parent_id > 0;`
       title: '5. Transaction, ACID, İzolasyon ve Deadlock',
       subtitle: 'Ders föyü özeti → 4 Kolay · 4 Orta · 2 Zor boşluk doldurma',
       lesson: {
-        lead: '<strong>Transaction (İşlem)</strong>, banka havalesi gibi birden fazla SQL adımını tek bir bütün haline getirir: <strong>ya tüm adımlar tamamlanır (<code>COMMIT</code>) ya da hiçbiri yapılmamış gibi geri alınır (<code>ROLLBACK</code>).</strong>',
+        lead: '<strong>Transaction</strong>, birden fazla SQL adımını "ya hep birlikte onaylansın (<code>COMMIT</code>), ya da hata çıkarsa hiçbiri yapılmamış gibi geri alınsın (<code>ROLLBACK</code>)" paketine alır. Sınavda <strong>3 kod kalıbı</strong> öne çıkar.',
         sections: [
           {
-            title: 'ACID İlkeleri (4 Temel Kural)',
-            table: {
-              headers: ['İlke', 'Anlamı'],
-              rows: [
-                ['<strong>A</strong> — Atomicity', 'Ya hep ya hiç; adımlar birlikte tamamlanır ya da tümden geri alınır.'],
-                ['<strong>C</strong> — Consistency', 'İşlem öncesi ve sonrası tüm kısıtlar (PK/FK/CHECK) ve bakiye dengesi korunur.'],
-                ['<strong>I</strong> — Isolation', 'Eşzamanlı işlemler birbirinin henüz onaylanmamış ara verisini göremez.'],
-                ['<strong>D</strong> — Durability', '<code>COMMIT</code> sonrası elektrik kesilse bile (<code>.ldf</code> Transaction Log ile) veri kalıcıdır.']
-              ]
-            }
-          },
-          {
-            title: 'Temel Komutlar ve İç İçe (Nested) Transaction',
-            text: '<p><code>BEGIN TRANSACTION</code> ile işlem açılır; <code>COMMIT</code> onaylar, <code>ROLLBACK</code> iptal eder. İç içe transaction sayısını <strong><code>@@TRANCOUNT</code></strong> tutar.</p>',
-            codeTitle: 'Örnek 1 · Nested Transaction ve @@TRANCOUNT',
+            title: 'Kalıp 1 · İç İçe (Nested) Transaction ve @@TRANCOUNT',
+            goal: 'İçeride COMMIT yazsa bile en dıştaki ROLLBACK geldiğinde ne olduğunu satır satır takip et.',
+            codeTitle: 'Örnek 1 · Nested Transaction Sayacı',
             code: `BEGIN TRANSACTION;            -- @@TRANCOUNT = 1
     BEGIN TRANSACTION;        -- @@TRANCOUNT = 2
         INSERT INTO dbo.Kategoriler (KategoriAdi) VALUES (N'Test');
-    COMMIT TRANSACTION;       -- Diske yazmaz! Sadece @@TRANCOUNT = 1 olur
+    COMMIT TRANSACTION;       -- Diske yazmaz! Sadece @@TRANCOUNT = 1
 ROLLBACK TRANSACTION;         -- Her şeyi geri alır! @@TRANCOUNT = 0`,
-            warn: 'En dıştaki <code>ROLLBACK</code> tüm işlem ağacını iptal eder; içeride <code>COMMIT</code> edilen ekleme dahi tamamen geri alınır.'
+            steps: [
+              ['BEGIN TRANSACTION', 'Her yeni <code>BEGIN</code> açık işlem sayacını (<code>@@TRANCOUNT</code>) 1 artırır.'],
+              ['İçerideki COMMIT TRANSACTION', 'Veriyi diske mühürlemez; sayacı sadece <code>2</code>\'den <code>1</code>\'e düşürür.'],
+              ['En dıştaki ROLLBACK TRANSACTION', 'Tüm işlem ağacını iptal eder; içeride <code>COMMIT</code> edilen <code>INSERT</code> bile geri alınır ve sayaç <code>0</code> olur.']
+            ]
           },
           {
-            title: 'XACT_STATE() ve Error 3903 Koruması',
-            text: '<p><code>CATCH</code> bloğunda açık transaction yokken doğrudan <code>ROLLBACK</code> çağırmak SQL Server\'da <strong>Error 3903</strong> üretir. Bu yüzden önce <code>IF XACT_STATE() &lt;&gt; 0</code> kontrol edilir.</p>',
-            table: {
-              headers: ['XACT_STATE() Değeri', 'Anlamı'],
-              rows: [
-                ['<code>1</code>', 'Aktif ve commit edilebilir transaction var.'],
-                ['<code>-1</code>', 'Ölümcül hata (uncommittable); <strong>yalnızca ROLLBACK</strong> yapılabilir.'],
-                ['<code>0</code>', 'Açık transaction yok (ROLLBACK çağrılırsa Error 3903 verir!).']
-              ]
-            }
-          },
-          {
-            title: 'Dirty Read, Kilit Türleri ve Deadlock (1205)',
-            text: `<ul>
-              <li><strong>Dirty Read (Kirli Okuma):</strong> Başkasının henüz <code>COMMIT</code> etmediği veriyi okumaktır. <strong><code>READ UNCOMMITTED</code></strong> izolasyon seviyesi veya <strong><code>WITH (NOLOCK)</code></strong> buna izin verir; finansal ekranlarda tehlikelidir.</li>
-              <li><strong>Kilitler:</strong> Okuma = <code>Shared (S)</code>, Yazma = <code>Exclusive (X)</code>. Yarış durumunu (Race Condition) önlemek için <code>WITH (UPDLOCK, ROWLOCK)</code> kullanılır.</li>
-              <li><strong>Deadlock (Hata <code>1205</code>):</strong> İki işlem ters sırayla (1→2 ve 2→1) kilitlenirse oluşur. Çözüm: satırları daima <strong>artan ID sırasıyla</strong> (küçükten büyüğe) kilitle.</li>
-            </ul>`
-          },
-          {
-            title: 'Tam Kalıp · Güvenli Bakiye Transferi (usp_GuvenliTransfer)',
-            text: '<p>Yukarıdaki tüm kuralları (<code>SET XACT_ABORT ON</code>, <code>UPDLOCK</code>, <code>TRY...CATCH</code>, <code>XACT_STATE()</code>) tek prosedürde görelim:</p>',
-            codeTitle: 'Örnek 2 · Üretim Kalitesinde Güvenli Transfer',
+            title: 'Kalıp 2 · Güvenli Transfer Prosedürü (SP + Transaction Birleşimi)',
+            goal: 'İki müşteri arasında para gönderirken yetersiz bakiye, olmayan alıcı veya çakışmada hiçbir veriyi yarım bırakmaz.',
+            codeTitle: 'Örnek 2 · dbo.usp_GuvenliTransfer',
             code: `CREATE OR ALTER PROCEDURE dbo.usp_GuvenliTransfer
     @GonderenID INT, @AliciID INT, @Tutar DECIMAL(12,2)
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;                         -- Ölümcül hatada otomatik rollback
+    SET XACT_ABORT ON;
+    IF @Tutar <= 0 OR @GonderenID = @AliciID
+    BEGIN
+        RAISERROR(N'Geçersiz transfer parametresi!', 16, 1);
+        RETURN;
+    END;
     BEGIN TRY
         BEGIN TRANSACTION;
         DECLARE @Bakiye DECIMAL(12,2);
@@ -2545,32 +2640,50 @@ BEGIN
         WHERE MusteriID = @GonderenID;
         IF @Bakiye IS NULL THROW 51001, N'Gönderen bulunamadı!', 1;
         IF @Bakiye < @Tutar THROW 51002, N'Yetersiz bakiye!', 1;
-        UPDATE dbo.Musteriler
-        SET Bakiye = Bakiye - @Tutar
+        UPDATE dbo.Musteriler SET Bakiye = Bakiye - @Tutar
         WHERE MusteriID = @GonderenID;
-        UPDATE dbo.Musteriler
-        SET Bakiye = Bakiye + @Tutar
+        UPDATE dbo.Musteriler SET Bakiye = Bakiye + @Tutar
         WHERE MusteriID = @AliciID;
         IF @@ROWCOUNT = 0 THROW 51003, N'Alıcı bulunamadı!', 1;
         COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF XACT_STATE() <> 0 ROLLBACK TRANSACTION; -- Error 3903 koruması
+        IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
         THROW;
     END CATCH;
-END;`
+END;`,
+            steps: [
+              ['SET XACT_ABORT ON;', 'Ölümcül bir çalışma anı hatası olursa açık transaction\'ı otomatik olarak geri alır.'],
+              ['WITH (UPDLOCK, ROWLOCK)', 'Bakiyeyi okurken sadece o satıra güncelleme kilidi koyar; aynı anda iki transferin aynı bakiyeyi harcamasını (Race Condition) önler.'],
+              ['IF @@ROWCOUNT = 0 THROW 51003, ...', 'Alıcı ID bulunamadığı için <code>UPDATE</code> 0 satır etkilediyse hata fırlatır; gönderenden düşülen para <code>CATCH</code>\'te geri alınır.'],
+              ['IF XACT_STATE() <> 0 ROLLBACK TRANSACTION; THROW;', 'Açık işlem varsa (<code>1</code> veya <code>-1</code>) geri alır, yoksa Error 3903 üretmemek için <code>ROLLBACK</code>\'i atlar ve hatayı çağırana iletir.']
+            ]
+          },
+          {
+            title: 'Kalıp 3 · Dirty Read (NOLOCK) ve Deadlock (1205) Önleme',
+            goal: 'Kirli okumanın nasıl oluştuğunu ve ters sıralı kilitlemenin Deadlock\'a neden olduğunu kodla gör.',
+            codeTitle: 'Örnek 3 · NOLOCK Riski ve Artan ID Sıralaması',
+            code: `-- RİSKLİ (Dirty Read): Commit edilmemiş ara veriyi okur
+SELECT MusteriID, Bakiye
+FROM dbo.Musteriler WITH (NOLOCK);
+
+-- Deadlock (Hata 1205): A önce 1->2, B aynı anda 2->1 kilitlerse!
+-- Çözüm: İşleme girmeden önce küçük ve büyük ID'yi sırala:
+DECLARE @IlkID INT = IIF(@GonderenID < @AliciID, @GonderenID, @AliciID);
+DECLARE @SonID INT = IIF(@GonderenID < @AliciID, @AliciID, @GonderenID);
+SELECT MusteriID
+FROM dbo.Musteriler WITH (UPDLOCK, ROWLOCK)
+WHERE MusteriID IN (@IlkID, @SonID);`,
+            steps: [
+              ['WITH (NOLOCK) / READ UNCOMMITTED', 'Kilitleri yok sayar; başka bir işlemin henüz <code>COMMIT</code> etmediği (geri alınabilecek) geçici veriyi okur. Finansal ekranlarda tehlikelidir.'],
+              ['Shared (S) vs Exclusive (X) kilit', 'Normal okuma <code>Shared (S)</code>, yazma <code>Exclusive (X)</code> kilidi alır; <code>UPDLOCK</code> ikisi arasında güncelleme hazırlık kilididir.'],
+              ['Artan ID sırasıyla kilitleme', 'Herkes satırları aynı sırayla (önce küçük ID, sonra büyük ID) kilitlerse iki işlemin birbirini sonsuza kadar beklemesi (Deadlock) önlenir.']
+            ]
           }
         ],
-        traps: [
-          '<code>CATCH</code>\'te <code>IF XACT_STATE() &lt;&gt; 0</code> yazmadan <code>ROLLBACK</code> → Error 3903.',
-          'İç içe transaction\'da içteki <code>COMMIT</code> veriyi diske yazmaz, sadece sayacı 1 düşürür.',
-          '<code>WITH (NOLOCK)</code> Dirty Read riski taşır.',
-          'Deadlock hata kodu <strong><code>1205</code></strong>; önlemek için artan ID sırasıyla kilitle.'
-        ],
-        quickCheck: [
-          ['CATCH bloğunda neden doğrudan ROLLBACK değil IF XACT_STATE() <> 0 yazılır?', 'Açık transaction yokken (<code>0</code>) ROLLBACK çağırmak SQL Server\'da <strong>Error 3903</strong> hatası üretir.'],
-          ['İç içe 2 transaction\'da içteki COMMIT, dıştaki ROLLBACK olursa @@TRANCOUNT kaç olur?', '<strong><code>0</code></strong> olur ve içeride COMMIT edilmiş ekleme de tamamen geri alınır.'],
-          ['Dirty Read\'e hangi izolasyon seviyesi ve tablo ipucu izin verir?', '<code>READ UNCOMMITTED</code> seviyesi ve <code>WITH (NOLOCK)</code> tablo ipucu.']
+        verbal: [
+          ['ACID (4 ilke, 1\'er cümle)', '<strong>Atomicity:</strong> Ya hep ya hiç (tüm adımlar biter ya da hiçbiri yapılmaz). <strong>Consistency:</strong> PK/FK/CHECK kısıtları ve bakiye dengesi korunur. <strong>Isolation:</strong> Eşzamanlı işlemler birbirinin ara verisini görmez. <strong>Durability:</strong> <code>COMMIT</code> sonrası elektrik kesilse bile (<code>.ldf</code> Transaction Log) veri kalıcıdır.'],
+          ['XACT_STATE() hangi 3 değeri döner?', '<code>1</code> = aktif ve commit edilebilir transaction var; <code>-1</code> = ölümcül hata, <strong>yalnızca ROLLBACK</strong> yapılabilir; <code>0</code> = açık transaction yok (<code>ROLLBACK</code> çağrılırsa <strong>Error 3903</strong> verir).']
         ]
       },
       cheatRows: [
@@ -6417,6 +6530,40 @@ END CATCH;`,
       const body = document.createElement('div');
       body.className = 'foy-body';
 
+      if (sec.goal) {
+        const goal = document.createElement('p');
+        goal.className = 'foy-goal';
+        goal.innerHTML = sec.goal;
+        body.appendChild(goal);
+      }
+
+      if (sec.code) {
+        body.appendChild(createCodeShell(sec.codeTitle || 'T-SQL Kalıp', sec.code));
+      }
+
+      if (Array.isArray(sec.steps) && sec.steps.length) {
+        const stepsWrap = document.createElement('div');
+        stepsWrap.className = 'code-steps';
+        const stepsTitle = document.createElement('div');
+        stepsTitle.className = 'code-steps-title';
+        stepsTitle.textContent = 'Bu kodda hangi satır ne yapıyor?';
+        stepsWrap.appendChild(stepsTitle);
+        sec.steps.forEach(([tok, desc]) => {
+          const item = document.createElement('div');
+          item.className = 'code-step-item';
+          const tokEl = document.createElement('span');
+          tokEl.className = 'code-step-tok';
+          tokEl.textContent = tok;
+          const descEl = document.createElement('div');
+          descEl.className = 'code-step-desc';
+          descEl.innerHTML = desc;
+          item.appendChild(tokEl);
+          item.appendChild(descEl);
+          stepsWrap.appendChild(item);
+        });
+        body.appendChild(stepsWrap);
+      }
+
       if (sec.text) {
         const textWrap = document.createElement('div');
         textWrap.innerHTML = sec.text;
@@ -6452,10 +6599,6 @@ END CATCH;`,
         body.appendChild(tw);
       }
 
-      if (sec.code) {
-        body.appendChild(createCodeShell(sec.codeTitle || 'T-SQL Örnek', sec.code));
-      }
-
       if (sec.note) {
         const note = document.createElement('div');
         note.className = 'foy-note';
@@ -6474,24 +6617,58 @@ END CATCH;`,
       sheet.appendChild(card);
     });
 
-    // Closing summary: exam traps + 10-second self check
+    // Closing summary: compact verbal/theoretical exam items
     const summary = document.createElement('section');
     summary.className = 'foy-summary';
-    const quickHtml = l.quickCheck.map(([qText, aText]) => `
-      <details class="quick-q">
-        <summary>${qText}</summary>
-        <p>${aText}</p>
-      </details>`).join('');
-    summary.innerHTML = `
-      <h3>Özet: Sınav Tuzakları &amp; 10 Saniyelik Kontrol</h3>
-      <div class="trap-list" style="margin-bottom:0;">
-        <h4>Sınavda Puan Kaybettiren Noktalar</h4>
-        <ul>${l.traps.map(t => `<li>${t}</li>`).join('')}</ul>
-      </div>
-      <div class="quick-check">
-        <div class="quick-check-title">Kendini 10 Saniyede Yokla (cevabı görmek için tıkla)</div>
-        ${quickHtml}
-      </div>`;
+    const sumHeading = document.createElement('h3');
+    sumHeading.textContent = 'Sınavda Sözel Çıkabilecekler';
+    summary.appendChild(sumHeading);
+
+    if (l.table && l.table.headers && l.table.rows) {
+      const tw = document.createElement('div');
+      tw.className = 'foy-table-wrap';
+      const tbl = document.createElement('table');
+      tbl.className = 'foy-table';
+      const thead = document.createElement('thead');
+      const htr = document.createElement('tr');
+      l.table.headers.forEach(h => {
+        const th = document.createElement('th');
+        th.innerHTML = h;
+        htr.appendChild(th);
+      });
+      thead.appendChild(htr);
+      const tbody = document.createElement('tbody');
+      l.table.rows.forEach(row => {
+        const tr = document.createElement('tr');
+        row.forEach(cell => {
+          const td = document.createElement('td');
+          td.innerHTML = cell;
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      tbl.appendChild(thead);
+      tbl.appendChild(tbody);
+      tw.appendChild(tbl);
+      summary.appendChild(tw);
+    }
+
+    if (Array.isArray(l.verbal) && l.verbal.length) {
+      const vList = document.createElement('div');
+      vList.className = 'verbal-list';
+      l.verbal.forEach(([title, answer]) => {
+        const vItem = document.createElement('div');
+        vItem.className = 'verbal-item';
+        const strong = document.createElement('strong');
+        strong.textContent = title;
+        const ans = document.createElement('div');
+        ans.innerHTML = answer;
+        vItem.appendChild(strong);
+        vItem.appendChild(ans);
+        vList.appendChild(vItem);
+      });
+      summary.appendChild(vList);
+    }
     sheet.appendChild(summary);
 
     // Primary CTA to Tests
