@@ -1537,9 +1537,83 @@
   }
 
   .q-feedback.revealed {
-    background: var(--warn-bg);
-    border-color: rgba(245, 158, 11, 0.38);
+    background: rgba(245, 158, 11, 0.09);
+    border-color: rgba(245, 158, 11, 0.42);
     color: #fef08a;
+  }
+
+  .reveal-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .reveal-item {
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(245, 158, 11, 0.28);
+    border-radius: 7px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .reveal-item-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .reveal-idx {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #fde68a;
+    background: rgba(245, 158, 11, 0.18);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+
+  .reveal-ans {
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #86efac;
+    background: rgba(34, 197, 94, 0.12);
+    border: 1px solid rgba(34, 197, 94, 0.35);
+    padding: 1px 7px;
+    border-radius: 4px;
+  }
+
+  .reveal-syn {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  .reveal-why {
+    font-size: 0.85rem;
+    color: #e2e8f0;
+    line-height: 1.55;
+  }
+
+  .reveal-detail {
+    font-size: 0.82rem;
+    color: #cbd5e1;
+    line-height: 1.55;
+    padding-left: 9px;
+    border-left: 2px solid rgba(56, 189, 248, 0.45);
+  }
+
+  .reveal-pitfall {
+    font-size: 0.8rem;
+    color: #fde68a;
+    background: rgba(245, 158, 11, 0.1);
+    border-radius: 5px;
+    padding: 5px 8px;
+    line-height: 1.5;
   }
 
   .q-feedback code {
@@ -3809,8 +3883,1978 @@ END;`,
     }
   ];
 
+  // =========================================================================
+  // 100 EXTRA MEDIUM-LEVEL QUESTIONS (20 per topic, distinct scenarios)
+  // =========================================================================
+  const EXTRA_QUESTIONS = [
+    // ---------------- SP EXTRA (ex-sp-1 .. ex-sp-20) ----------------
+    {
+      id: 'ex-sp-1', topic: 'sp', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Çoklu Opsiyonel Filtre — usp_MusteriAra',
+      prompt: 'Şehir ve minimum bakiye opsiyonel geldiğinde çalışan arama prosedürünü doldurun.',
+      template: `CREATE OR ALTER PROCEDURE dbo.usp_MusteriAra
+    @Sehir NVARCHAR(50) {{b1}},
+    @MinBakiye DECIMAL(12,2) = NULL
+AS
+BEGIN
+    {{b2}};
+    SELECT MusteriID, Ad, Soyad, Sehir, Bakiye
+    FROM dbo.Musteriler
+    WHERE (@Sehir {{b3}} OR Sehir = @Sehir)
+      AND (@MinBakiye IS NULL OR Bakiye >= @MinBakiye);
+END;`,
+      blanks: [
+        { id: 'b1', answer: '= NULL', accept: ['= NULL', '=NULL'], hint: 'Opsiyonel parametre varsayılanı.', explain: '`= NULL` verildiğinde çağrıda parametre gönderilmeyebilir.', width: 9 },
+        { id: 'b2', answer: 'SET NOCOUNT ON', accept: ['SET NOCOUNT ON'], hint: 'Gereksiz mesajı kapatır.', explain: 'DML mesaj trafiğini kesmek için `SET NOCOUNT ON;` kullanılır.', width: 17 },
+        { id: 'b3', answer: 'IS NULL', accept: ['IS NULL'], hint: 'Parametre boşsa filtreyi atla.', explain: 'SQL\'de NULL karşılaştırması `=` yerine `IS NULL` ile yapılır.', width: 10 }
+      ]
+    },
+    {
+      id: 'ex-sp-2', topic: 'sp', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Kategori Bazlı Yüzde Zam — usp_KategoriZam',
+      prompt: 'Belirtilen kategorideki aktif ürünlere yüzde zam yapıp etkilenen satır sayısını yazdıran prosedürü doldurun.',
+      template: `CREATE OR ALTER PROCEDURE dbo.usp_KategoriZam
+    @KategoriID INT,
+    @Yuzde DECIMAL(5,2)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    {{b1}} dbo.Urunler
+    SET BirimFiyat = BirimFiyat * (1 + @Yuzde / 100.0)
+    {{b2}} KategoriID = @KategoriID AND AktifMi = 1;
+    SELECT {{b3}} AS GuncellenenUrun;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'UPDATE', accept: ['UPDATE'], hint: 'Fiyatları güncelleyen DML komutu.', explain: 'Kayıt güncellemek için `UPDATE Tablo SET ...` kullanılır.', width: 9 },
+        { id: 'b2', answer: 'WHERE', accept: ['WHERE'], hint: 'Kategori ve aktiflik filtresi.', explain: '`WHERE` olmazsa tablodaki tüm ürünlere zam yapılır.', width: 8 },
+        { id: 'b3', answer: '@@ROWCOUNT', accept: ['@@ROWCOUNT'], hint: 'Son DML\'den etkilenen satır sayısı.', explain: '`@@ROWCOUNT` bir önceki `UPDATE` ile değişen ürün sayısını verir.', width: 13 }
+      ]
+    },
+    {
+      id: 'ex-sp-3', topic: 'sp', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Bakiye Yükleme ve Güncel Bakiye OUTPUT — usp_BakiyeYukle',
+      prompt: 'Müşteri bakiyesini artırıp güncel bakiyeyi <code>OUTPUT</code> ile döndüren prosedürü tamamlayın.',
+      template: `CREATE OR ALTER PROCEDURE dbo.usp_BakiyeYukle
+    @MusteriID INT,
+    @Tutar DECIMAL(12,2),
+    @GuncelBakiye DECIMAL(12,2) {{b1}}
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE dbo.Musteriler
+    SET Bakiye = Bakiye + @Tutar
+    WHERE MusteriID = @MusteriID;
+    SELECT @GuncelBakiye = Bakiye FROM dbo.Musteriler
+    WHERE MusteriID = @MusteriID;
+END;
+GO
+DECLARE @Son DECIMAL(12,2);
+{{b2}} dbo.usp_BakiyeYukle 1, 500.00, @Son {{b3}};`,
+      blanks: [
+        { id: 'b1', answer: 'OUTPUT', accept: ['OUTPUT', 'OUT'], hint: 'Dışarı değer döndüren belirteç.', explain: 'Tanımda `OUTPUT` yazılarak değer dışarıya aktarılır.', width: 9 },
+        { id: 'b2', answer: 'EXEC', accept: ['EXEC', 'EXECUTE'], hint: 'Prosedür çalıştırma komutu.', explain: 'Saklı yordamlar `EXEC` ile çağrılır.', width: 8 },
+        { id: 'b3', answer: 'OUTPUT', accept: ['OUTPUT', 'OUT'], hint: 'Çağrıda da yazılması zorunlu!', explain: 'Çağrıda `OUTPUT` unutulursa `@Son` NULL kalır.', width: 9 }
+      ]
+    },
+    {
+      id: 'ex-sp-4', topic: 'sp', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Stoku Biten Ürünleri Pasife Çek — usp_StokTemizle',
+      prompt: 'Stok miktarı 0 olan aktif ürünleri pasif yapıp sonucu döndüren prosedürü tamamlayın.',
+      template: `{{b1}} dbo.usp_StokTemizle
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE dbo.Urunler
+    SET AktifMi = 0
+    WHERE StokMiktari = 0 {{b2}} AktifMi = 1;
+
+    PRINT 'Pasife alınan ürün: ' + CAST({{b3}} AS VARCHAR(10));
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'CREATE OR ALTER PROCEDURE', accept: ['CREATE OR ALTER PROCEDURE', 'CREATE PROCEDURE', 'CREATE OR ALTER PROC'], hint: 'Prosedür oluştur/güncelle başlığı.', explain: '`CREATE OR ALTER PROCEDURE` prosedürü güvenli şekilde günceller.', width: 27 },
+        { id: 'b2', answer: 'AND', accept: ['AND'], hint: 'İki koşulu birlikte isteyen operatör.', explain: 'Stok 0 ve ürün hâlâ aktifse pasife çekmek için `AND` gerekir.', width: 6 },
+        { id: 'b3', answer: '@@ROWCOUNT', accept: ['@@ROWCOUNT'], hint: 'Güncellenen satır sayısı değişkeni.', explain: '`@@ROWCOUNT` hemen önceki `UPDATE` sonucunu döndürür.', width: 13 }
+      ]
+    },
+    {
+      id: 'ex-sp-5', topic: 'sp', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'RETURN ile Durum Kodu Döndürme — usp_MusteriKontrol',
+      prompt: 'Müşteri varsa <code>0</code>, yoksa <code>1</code> durum kodu döndüren prosedürü doldurun.',
+      template: `CREATE OR ALTER PROCEDURE dbo.usp_MusteriKontrol @MusteriID INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    {{b1}} (SELECT 1 FROM dbo.Musteriler WHERE MusteriID = @MusteriID)
+        {{b2}} 0; -- Başarılı / bulundu
+    RETURN 1;     -- Bulunamadı
+END;
+GO
+DECLARE @Kod INT;
+{{b3}} @Kod = dbo.usp_MusteriKontrol @MusteriID = 1;`,
+      blanks: [
+        { id: 'b1', answer: 'IF EXISTS', accept: ['IF EXISTS'], hint: 'Kayıt var mı kontrolü.', explain: 'Müşteri bulunuyorsa `IF EXISTS` TRUE döner.', width: 12 },
+        { id: 'b2', answer: 'RETURN', accept: ['RETURN'], hint: 'Tam sayı durum kodu döndüren komut.', explain: 'Prosedürden tamsayı durum kodu `RETURN 0;` ile döndürülür.', width: 9 },
+        { id: 'b3', answer: 'EXEC', accept: ['EXEC', 'EXECUTE'], hint: 'Dönüş kodunu yakalayan çağrı.', explain: '`EXEC @Kod = dbo.usp_Ad ...;` RETURN değerini `@Kod` içine alır.', width: 8 }
+      ]
+    },
+    {
+      id: 'ex-sp-6', topic: 'sp', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Sipariş İptal Prosedürü — usp_SiparisIptal',
+      prompt: 'Sipariş zaten iptalse özel hata fırlatan, değilse durumunu güncelleyen prosedürü tamamlayın.',
+      template: `CREATE OR ALTER PROCEDURE dbo.usp_SiparisIptal @SiparisID INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM dbo.Siparisler WHERE SiparisID = @SiparisID)
+        {{b1}} 50301, N'Sipariş bulunamadı!', 1;
+    IF EXISTS (SELECT 1 FROM dbo.Siparisler
+               WHERE SiparisID = @SiparisID AND Durum = N'İptal')
+        THROW 50302, N'Sipariş zaten iptal edilmiş!', 1;
+
+    {{b2}} dbo.Siparisler SET Durum = N'İptal'
+    {{b3}} SiparisID = @SiparisID;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'THROW', accept: ['THROW'], hint: '50301 özel hata fırlatma komutu.', explain: 'Modern T-SQL hata fırlatma `THROW kod, N\'mesaj\', 1;` ile yapılır.', width: 8 },
+        { id: 'b2', answer: 'UPDATE', accept: ['UPDATE'], hint: 'Durum kolonunu güncelleyen komut.', explain: 'Sipariş durumunu değiştirmek için `UPDATE` kullanılır.', width: 9 },
+        { id: 'b3', answer: 'WHERE', accept: ['WHERE'], hint: 'Hedef siparişi seçen filtre.', explain: 'Sadece `@SiparisID` satırını güncellemek için `WHERE` şarttır.', width: 8 }
+      ]
+    },
+    {
+      id: 'ex-sp-7', topic: 'sp', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'FK Kontrollü Kategori Silme — usp_KategoriSil',
+      prompt: 'İçinde ürün bulunan kategorinin silinmesini engelleyen prosedürü tamamlayın.',
+      template: `CREATE OR ALTER PROCEDURE dbo.usp_KategoriSil @KategoriID INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    {{b1}} (SELECT 1 FROM dbo.Urunler WHERE KategoriID = @KategoriID)
+        {{b2}} 50303, N'Bu kategoriye bağlı ürünler var!', 1;
+
+    {{b3}} FROM dbo.Kategoriler WHERE KategoriID = @KategoriID;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'IF EXISTS', accept: ['IF EXISTS'], hint: 'Bağlı ürün var mı kontrolü.', explain: 'FK ihlalini kullanıcı dostu yakalamak için `IF EXISTS` kullanılır.', width: 12 },
+        { id: 'b2', answer: 'THROW', accept: ['THROW'], hint: 'Özel hata fırlatan komut.', explain: 'Hata numarası `50000+` ile `THROW` fırlatılır.', width: 8 },
+        { id: 'b3', answer: 'DELETE', accept: ['DELETE'], hint: 'Kategori kaydını silen DML komutu.', explain: 'Bağlı ürün yoksa `DELETE FROM dbo.Kategoriler` çalışır.', width: 9 }
+      ]
+    },
+    {
+      id: 'ex-sp-8', topic: 'sp', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Dinamik TOP (@Adet) Çok Satan Ürünler',
+      prompt: 'En çok satılan ilk <code>@Adet</code> ürünü listeleyen prosedürü doldurun.',
+      template: `CREATE OR ALTER PROCEDURE dbo.usp_CokSatanlar @Adet INT = 5
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT {{b1}} (@Adet) u.UrunAdi, SUM(sd.Adet) AS ToplamAdet
+    FROM dbo.SiparisDetay sd
+    {{b2}} dbo.Urunler u ON sd.UrunID = u.UrunID
+    {{b3}} u.UrunAdi
+    {{b4}} ToplamAdet DESC;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'TOP', accept: ['TOP'], hint: 'İlk N satırı döndüren anahtar kelime.', explain: 'Parametreli `TOP (@Adet)` parantez içinde yazılmak zorundadır.', width: 6 },
+        { id: 'b2', answer: 'INNER JOIN', accept: ['INNER JOIN', 'JOIN'], hint: 'SiparisDetay ile Urunler eşleştirmesi.', explain: 'Ürün adını almak için `UrunID` üzerinden `INNER JOIN` yapılır.', width: 13 },
+        { id: 'b3', answer: 'GROUP BY', accept: ['GROUP BY'], hint: 'SUM kullanıldığı için gruplama.', explain: '`SUM(sd.Adet)` ile seçilen `u.UrunAdi` gruplanmalıdır.', width: 11 },
+        { id: 'b4', answer: 'ORDER BY', accept: ['ORDER BY'], hint: 'En çok satandan aza sıralama.', explain: '`TOP` ile anlamlı sonuç için `ORDER BY ... DESC` şarttır.', width: 11 }
+      ]
+    },
+    {
+      id: 'ex-sp-9', topic: 'sp', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'ERROR_NUMBER() ve ERROR_MESSAGE() ile Hata Raporlama',
+      prompt: '<code>CATCH</code> bloğunda sistem hata numarasını ve mesajını döndüren prosedürü tamamlayın.',
+      template: `CREATE OR ALTER PROCEDURE dbo.usp_HataBilgisiTest @Bolen INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    BEGIN TRY
+        SELECT 100 / @Bolen AS Sonuc;
+    END TRY
+    {{b1}}
+        SELECT
+            {{b2}}() AS HataNo,
+            {{b3}}() AS HataMesaji;
+    END CATCH;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'BEGIN CATCH', accept: ['BEGIN CATCH'], hint: 'Sıfıra bölme hatasını yakalayan blok.', explain: 'TRY içindeki çalışma zamanı hataları `BEGIN CATCH` ile yakalanır.', width: 14 },
+        { id: 'b2', answer: 'ERROR_NUMBER', accept: ['ERROR_NUMBER'], hint: 'Hata numarasını (ör. 8134) verir.', explain: '`ERROR_NUMBER()` yalnızca CATCH içinde çalışıp hata kodunu döndürür.', width: 15 },
+        { id: 'b3', answer: 'ERROR_MESSAGE', accept: ['ERROR_MESSAGE'], hint: 'Hata metin açıklamasını verir.', explain: '`ERROR_MESSAGE()` hatanın okunabilir açıklamasını döndürür.', width: 16 }
+      ]
+    },
+    {
+      id: 'ex-sp-10', topic: 'sp', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Boş Metin Doğrulama — NULLIF / LTRIM / RTRIM',
+      prompt: 'Sadece boşluklardan oluşan kategori adını reddeden doğrulama satırını doldurun.',
+      template: `CREATE OR ALTER PROCEDURE dbo.usp_KategoriDogrula @Ad NVARCHAR(100)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF {{b1}}({{b2}}({{b3}}(@Ad)), N'') IS NULL
+        THROW 50101, N'Kategori adı boş olamaz!', 1;
+    INSERT INTO dbo.Kategoriler (KategoriAdi) VALUES (LTRIM(RTRIM(@Ad)));
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'NULLIF', accept: ['NULLIF'], hint: 'İki değer eşitse NULL döndüren fonksiyon.', explain: '`NULLIF(temizAd, N\'\')` boş string\'i `NULL` yapar.', width: 9 },
+        { id: 'b2', answer: 'LTRIM', accept: ['LTRIM'], hint: 'Soldaki boşlukları kırpan fonksiyon.', explain: '`LTRIM` metnin başındaki boşlukları temizler.', width: 8 },
+        { id: 'b3', answer: 'RTRIM', accept: ['RTRIM'], hint: 'Sağdaki boşlukları kırpan fonksiyon.', explain: '`RTRIM` metnin sonundaki boşlukları temizler.', width: 8 }
+      ]
+    },
+    {
+      id: 'ex-sp-11', topic: 'sp', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'MIN ve MAX Çift OUTPUT — usp_FiyatAraligi',
+      prompt: 'Kategorideki en düşük ve en yüksek fiyatı iki <code>OUTPUT</code> ile döndüren prosedürü tamamlayın.',
+      template: `CREATE OR ALTER PROCEDURE dbo.usp_FiyatAraligi
+    @KategoriID INT,
+    @MinFiyat DECIMAL(10,2) {{b1}},
+    @MaxFiyat DECIMAL(10,2) OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT @MinFiyat = {{b2}}(BirimFiyat),
+           @MaxFiyat = {{b3}}(BirimFiyat)
+    FROM dbo.Urunler
+    WHERE KategoriID = @KategoriID;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'OUTPUT', accept: ['OUTPUT', 'OUT'], hint: 'Çıkış parametresi anahtar kelimesi.', explain: 'Birden çok değer döndürmek için her çıkış parametresine `OUTPUT` eklenir.', width: 9 },
+        { id: 'b2', answer: 'MIN', accept: ['MIN'], hint: 'En düşük fiyat aggregate fonksiyonu.', explain: '`MIN(BirimFiyat)` en ucuz ürünü verir.', width: 6 },
+        { id: 'b3', answer: 'MAX', accept: ['MAX'], hint: 'En yüksek fiyat aggregate fonksiyonu.', explain: '`MAX(BirimFiyat)` en pahalı ürünü verir.', width: 6 }
+      ]
+    },
+    {
+      id: 'ex-sp-12', topic: 'sp', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Tarih Aralığı Sipariş Raporu — usp_TarihRaporu',
+      prompt: 'İki tarih arasındaki iptal olmayan siparişleri SARGable olarak listeleyen prosedürü doldurun.',
+      template: `CREATE OR ALTER PROCEDURE dbo.usp_TarihRaporu
+    @Baslangic DATE,
+    @Bitis DATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT SiparisID, MusteriID, SiparisTarihi
+    FROM dbo.Siparisler
+    WHERE SiparisTarihi {{b1}} @Baslangic
+      AND SiparisTarihi {{b2}} DATEADD(DAY, 1, @Bitis)
+      AND Durum {{b3}} N'İptal';
+END;`,
+      blanks: [
+        { id: 'b1', answer: '>=', accept: ['>='], hint: 'Başlangıç gününü dahil eder.', explain: 'Başlangıç gününün 00:00 anını dahil etmek için `>=` kullanılır.', width: 5 },
+        { id: 'b2', answer: '<', accept: ['<'], hint: 'Bitiş gününün tamamını kaçırmamak için.', explain: '`< DATEADD(DAY, 1, @Bitis)` bitiş günündeki tüm saatleri kapsar.', width: 4 },
+        { id: 'b3', answer: '<>', accept: ['<>', '!='], hint: 'İptal olmayanları seçen operatör.', explain: 'Standart SQL eşit değildir operatörü `<>` şeklindedir.', width: 5 }
+      ]
+    },
+    {
+      id: 'ex-sp-13', topic: 'sp', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Koşullu Kargo Ücreti + SCOPE_IDENTITY() — usp_SiparisKaydet',
+      prompt: 'Tutar 5000 TL üzeriyse kargo 0, değilse 49.90 olarak sipariş ekleyen prosedürü tamamlayın.',
+      template: `CREATE OR ALTER PROCEDURE dbo.usp_SiparisKaydet
+    @MusteriID INT, @SepetTutari DECIMAL(12,2), @YeniID INT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @Kargo DECIMAL(8,2) =
+        {{b1}} WHEN @SepetTutari >= 5000 THEN 0.00 {{b2}} 49.90 END;
+
+    INSERT INTO dbo.Siparisler (MusteriID, KargoUcreti)
+    VALUES (@MusteriID, @Kargo);
+
+    SET @YeniID = {{b3}};
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'CASE', accept: ['CASE'], hint: 'Koşullu değer üreten T-SQL ifadesi.', explain: 'SQL\'de satır/değişken içi koşul `CASE WHEN ... THEN ... ELSE ... END` ile yazılır.', width: 7 },
+        { id: 'b2', answer: 'ELSE', accept: ['ELSE'], hint: '5000 altındaysa çalışacak varsayılan dal.', explain: 'Koşul tutmazsa `ELSE 49.90` değeri atanır.', width: 7 },
+        { id: 'b3', answer: 'SCOPE_IDENTITY()', accept: ['SCOPE_IDENTITY()'], hint: 'Son oluşan sipariş kimliğini döndürür.', explain: 'Trigger\'lardan etkilenmeden kendi kapsamındaki son ID\'yi verir.', width: 19 }
+      ]
+    },
+    {
+      id: 'ex-sp-14', topic: 'sp', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Güncelleme Satır Kontrolü — @@ROWCOUNT = 0',
+      prompt: '<code>UrunID</code> bulunamadığı için hiçbir satır güncellenmediyse özel hata fırlatan prosedürü doldurun.',
+      template: `CREATE OR ALTER PROCEDURE dbo.usp_StokGuncelle
+    @UrunID INT, @YeniStok INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE dbo.Urunler SET StokMiktari = @YeniStok
+    WHERE UrunID = @UrunID;
+
+    {{b1}} {{b2}} = 0
+        {{b3}} 50304, N'Güncellenecek ürün bulunamadı!', 1;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'IF', accept: ['IF'], hint: 'Koşul kontrolü.', explain: 'Satır sayısını denetlemek için `IF` kullanılır.', width: 5 },
+        { id: 'b2', answer: '@@ROWCOUNT', accept: ['@@ROWCOUNT'], hint: 'Etkilenen satır sayısını verir.', explain: '`@@ROWCOUNT = 0` hedef `UrunID`\'nin tabloda olmadığını gösterir.', width: 13 },
+        { id: 'b3', answer: 'THROW', accept: ['THROW'], hint: 'Özel hata fırlatır.', explain: '`THROW 50304, N\'...\', 1;` çağıran uygulamaya net hata döner.', width: 8 }
+      ]
+    },
+    {
+      id: 'ex-sp-15', topic: 'sp', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'WHILE ile Kademeli Fiyat Testi — usp_KademeliArtis',
+      prompt: 'En düşük stoklu ürünleri belirli tura kadar 10\'ar artıran prosedürü tamamlayın.',
+      template: `CREATE OR ALTER PROCEDURE dbo.usp_StokTamamla @Tur INT = 3
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @i INT = 1;
+    {{b1}} @i <= @Tur
+    BEGIN
+        UPDATE dbo.Urunler
+        SET StokMiktari = StokMiktari + 10
+        WHERE StokMiktari < 50;
+        IF {{b2}} = 0 {{b3}}; -- Artacak ürün kalmadıysa çık
+        SET @i = @i + 1;
+    END;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'WHILE', accept: ['WHILE'], hint: 'Koşula bağlı döngü komutu.', explain: 'T-SQL\'de tekrarlı işlem `WHILE` döngüsüyle yazılır.', width: 8 },
+        { id: 'b2', answer: '@@ROWCOUNT', accept: ['@@ROWCOUNT'], hint: 'Son UPDATE\'te değişen ürün sayısı.', explain: 'Hiç ürün etkilenmediyse boşuna tur dönülmez.', width: 13 },
+        { id: 'b3', answer: 'BREAK', accept: ['BREAK'], hint: 'Döngüyü erken sonlandırır.', explain: '`BREAK;` koşulu beklemeden döngüden çıkar.', width: 8 }
+      ]
+    },
+    {
+      id: 'ex-sp-16', topic: 'sp', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Prosedür Kaynağını Görüntüleme ve Güvenli Silme',
+      prompt: 'Bir saklı yordamın kaynak kodunu okuyup ardından güvenli şekilde silen komutları tamamlayın.',
+      template: `-- Prosedürün kaynak T-SQL tanımını görüntüle
+{{b1}} {{b2}} 'dbo.usp_UrunAra';
+
+-- Varsa sil (yoksa hata vermez)
+{{b3}} IF EXISTS dbo.usp_UrunAra;`,
+      blanks: [
+        { id: 'b1', answer: 'EXEC', accept: ['EXEC', 'EXECUTE'], hint: 'Sistem prosedürünü çağıran komut.', explain: 'Sistem saklı yordamları `EXEC` ile çağrılır.', width: 8 },
+        { id: 'b2', answer: 'sp_helptext', accept: ['sp_helptext'], hint: 'SP/UDF/View kaynak kodunu döken sistem prosedürü.', explain: '`sp_helptext` şifrelenmemiş nesnenin tanımını satır satır gösterir.', width: 14 },
+        { id: 'b3', answer: 'DROP PROCEDURE', accept: ['DROP PROCEDURE', 'DROP PROC'], hint: 'Prosedürü silen DDL komutu.', explain: '`DROP PROCEDURE IF EXISTS` yoksa hata vermeden geçer.', width: 17 }
+      ]
+    },
+    {
+      id: 'ex-sp-17', topic: 'sp', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'WITH RECOMPILE ile Güncel Plan Üretme',
+      prompt: 'Veri dağılımı çok değişen rapor prosedüründe her çağrıda taze plan üreten seçeneği doldurun.',
+      template: `CREATE OR ALTER PROCEDURE dbo.usp_DinamikRapor
+    @Sehir NVARCHAR(50) = NULL
+{{b1}} {{b2}}
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT * FROM dbo.Musteriler
+    WHERE (@Sehir IS NULL OR Sehir = @Sehir);
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'WITH', accept: ['WITH'], hint: 'Prosedür seçeneğini başlatan kelime.', explain: '`WITH RECOMPILE` veya `WITH ENCRYPTION` seçenekleri `WITH` ile yazılır.', width: 7 },
+        { id: 'b2', answer: 'RECOMPILE', accept: ['RECOMPILE'], hint: 'Her çalışmada planı yeniden derler.', explain: '`RECOMPILE` parameter sniffing kaynaklı kötü planları engeller.', width: 12 }
+      ]
+    },
+    {
+      id: 'ex-sp-18', topic: 'sp', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'İç İçe Prosedür Çağırma (EXEC ... OUTPUT)',
+      prompt: 'Başka bir prosedür içinden <code>usp_MusteriOzet</code> çağırıp sonucunu döndüren kodu doldurun.',
+      template: `CREATE OR ALTER PROCEDURE dbo.usp_MusteriKart @MusteriID INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @Adet INT, @Kargo DECIMAL(12,2);
+    {{b1}} dbo.usp_MusteriOzet
+        @MusteriID = @MusteriID,
+        @SiparisSayisi = @Adet {{b2}},
+        @ToplamKargo = @Kargo {{b3}};
+    SELECT @MusteriID AS MusteriID, @Adet AS SiparisSayisi, @Kargo AS Kargo;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'EXEC', accept: ['EXEC', 'EXECUTE'], hint: 'Alt prosedürü çağıran komut.', explain: 'Prosedür içinden başka prosedür `EXEC` ile çağrılır.', width: 8 },
+        { id: 'b2', answer: 'OUTPUT', accept: ['OUTPUT', 'OUT'], hint: 'Çıkış değerini `@Adet` değişkenine yazar.', explain: '`OUTPUT` yazılmazsa `@Adet` NULL kalır.', width: 9 },
+        { id: 'b3', answer: 'OUTPUT', accept: ['OUTPUT', 'OUT'], hint: 'Çıkış değerini `@Kargo` değişkenine yazar.', explain: 'Her çıkış parametresinde `OUTPUT` tekrarlanmalıdır.', width: 9 }
+      ]
+    },
+    {
+      id: 'ex-sp-19', topic: 'sp', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Kendi E-Postası Hariç Çakışma Kontrolü — usp_EpostaGuncelle',
+      prompt: 'Müşteri e-postasını güncellerken başka bir müşteride aynı e-posta var mı kontrol eden prosedürü tamamlayın.',
+      template: `CREATE OR ALTER PROCEDURE dbo.usp_EpostaGuncelle
+    @MusteriID INT, @YeniEposta VARCHAR(120)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (
+        SELECT 1 FROM dbo.Musteriler
+        WHERE Eposta = @YeniEposta AND MusteriID {{b1}} @MusteriID
+    )
+        {{b2}} 50305, N'Bu e-posta başka bir müşteriye ait!', 1;
+
+    {{b3}} dbo.Musteriler SET Eposta = @YeniEposta
+    WHERE MusteriID = @MusteriID;
+END;`,
+      blanks: [
+        { id: 'b1', answer: '<>', accept: ['<>', '!='], hint: 'Kendisi hariç diğer kayıtları kontrol et.', explain: '`MusteriID <> @MusteriID` kullanılmazsa kendi mevcut e-postası çakışma sanılır.', width: 5 },
+        { id: 'b2', answer: 'THROW', accept: ['THROW'], hint: 'Çakışmada özel hata fırlatır.', explain: '`THROW 50305, N\'...\', 1;` güncellemeden önce işlemi durdurur.', width: 8 },
+        { id: 'b3', answer: 'UPDATE', accept: ['UPDATE'], hint: 'Yeni e-postayı kaydeden DML.', explain: 'Doğrulama geçerse `UPDATE` ile e-posta güncellenir.', width: 9 }
+      ]
+    },
+    {
+      id: 'ex-sp-20', topic: 'sp', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Sayfalama (OFFSET / FETCH) — usp_UrunSayfa',
+      prompt: 'Belirtilen sayfa numarası ve boyutuyla ürünleri sayfalayan prosedürü doldurun.',
+      template: `CREATE OR ALTER PROCEDURE dbo.usp_UrunSayfa
+    @SayfaNo INT = 1, @SayfaBoyutu INT = 5
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT UrunID, UrunAdi, BirimFiyat
+    FROM dbo.Urunler
+    {{b1}} UrunID ASC
+    {{b2}} (@SayfaNo - 1) * @SayfaBoyutu ROWS
+    {{b3}} NEXT @SayfaBoyutu ROWS ONLY;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'ORDER BY', accept: ['ORDER BY'], hint: 'OFFSET/FETCH için zorunlu sıralama.', explain: 'T-SQL\'de `OFFSET...FETCH` yalnızca `ORDER BY` ile birlikte çalışır.', width: 11 },
+        { id: 'b2', answer: 'OFFSET', accept: ['OFFSET'], hint: 'Atlanacak satır sayısını belirtir.', explain: '`OFFSET N ROWS` ilk N satırı atlar.', width: 9 },
+        { id: 'b3', answer: 'FETCH', accept: ['FETCH'], hint: 'Atlandıktan sonra alınacak satır sayısı.', explain: '`FETCH NEXT M ROWS ONLY` sonraki M satırı getirir.', width: 8 }
+      ]
+    },
+
+    // ---------------- UDF EXTRA (ex-udf-1 .. ex-udf-20) ----------------
+    {
+      id: 'ex-udf-1', topic: 'udf', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Stok Durumu Etiketi — fn_StokDurumu (Scalar)',
+      prompt: 'Stok miktarına göre <code>Tükendi</code>, <code>Kritik</code> veya <code>Yeterli</code> döndüren fonksiyonu doldurun.',
+      template: `CREATE OR ALTER FUNCTION dbo.fn_StokDurumu (@Stok INT)
+{{b1}} NVARCHAR(20)
+AS
+BEGIN
+    {{b2}} {{b3}}
+        WHEN @Stok = 0 THEN N'Tükendi'
+        WHEN @Stok < 20 THEN N'Kritik'
+        ELSE N'Yeterli'
+    END;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'RETURNS', accept: ['RETURNS'], hint: 'Dönüş tipini başlıkta bildirir.', explain: 'Scalar fonksiyon dönüş tipi `RETURNS NVARCHAR(20)` ile yazılır.', width: 10 },
+        { id: 'b2', answer: 'RETURN', accept: ['RETURN'], hint: 'Sonuç değerini geri verir.', explain: 'Gövde içinde `RETURN` kullanılır.', width: 9 },
+        { id: 'b3', answer: 'CASE', accept: ['CASE'], hint: 'Koşullu metin seçimi başlatır.', explain: '`CASE WHEN ... THEN ... ELSE ... END` tek ifadede dallanma sağlar.', width: 7 }
+      ]
+    },
+    {
+      id: 'ex-udf-2', topic: 'udf', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Ücretsiz Kargo Eşiği — fn_KargoUcreti (Scalar)',
+      prompt: 'Sipariş tutarı 2500 TL ve üzerindeyse 0, altındaysa 49.90 döndüren fonksiyonu tamamlayın.',
+      template: `CREATE OR ALTER FUNCTION dbo.fn_KargoUcreti (@Tutar DECIMAL(12,2))
+RETURNS DECIMAL(8,2)
+AS
+BEGIN
+    IF @Tutar >= 2500
+        {{b1}} 0.00;
+    {{b2}} 49.90;
+END;
+GO
+SELECT {{b3}}(1800.00) AS Kargo;`,
+      blanks: [
+        { id: 'b1', answer: 'RETURN', accept: ['RETURN'], hint: 'Koşul sağlanırsa 0.00 döndürür.', explain: '`RETURN 0.00;` fonksiyonu hemen sonlandırıp değeri döndürür.', width: 9 },
+        { id: 'b2', answer: 'RETURN', accept: ['RETURN'], hint: 'Altındaki tutarlar için varsayılan dönüş.', explain: 'Scalar fonksiyonun her yolunda bir `RETURN` olmalıdır.', width: 9 },
+        { id: 'b3', answer: 'dbo.fn_KargoUcreti', accept: ['dbo.fn_KargoUcreti'], hint: 'Şema önekiyle tam fonksiyon adı.', explain: 'Scalar UDF çağrısında `dbo.` zorunludur.', width: 21 }
+      ]
+    },
+    {
+      id: 'ex-udf-3', topic: 'udf', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'E-Posta Domain Ayırma — fn_EpostaDomain (Scalar)',
+      prompt: '<code>@</code> işaretinden sonraki domain kısmını çıkaran fonksiyonu tamamlayın.',
+      template: `CREATE OR ALTER FUNCTION dbo.fn_EpostaDomain (@Eposta VARCHAR(120))
+RETURNS VARCHAR(100)
+AS
+BEGIN
+    RETURN {{b1}}(
+        @Eposta,
+        {{b2}}('@', @Eposta) + 1,
+        {{b3}}(@Eposta)
+    );
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'SUBSTRING', accept: ['SUBSTRING'], hint: 'Metnin belirli parçasını kesen fonksiyon.', explain: '`SUBSTRING(metin, baslangic, uzunluk)` alt metni çıkarır.', width: 12 },
+        { id: 'b2', answer: 'CHARINDEX', accept: ['CHARINDEX'], hint: '`@` karakterinin sırasını bulur.', explain: '`CHARINDEX(\'@\', @Eposta)` karakterin başlangıç pozisyonunu döndürür.', width: 12 },
+        { id: 'b3', answer: 'LEN', accept: ['LEN'], hint: 'Metnin toplam uzunluğunu verir.', explain: '`LEN(@Eposta)` sona kadar tüm domaini almayı garanti eder.', width: 6 }
+      ]
+    },
+    {
+      id: 'ex-udf-4', topic: 'udf', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'SUM İçinde Scalar UDF — fn_SatirTutari',
+      prompt: 'Adet × BirimFiyat hesaplayan fonksiyonu yazıp sipariş toplamında kullanın.',
+      template: `CREATE OR ALTER FUNCTION dbo.fn_SatirTutari
+    (@Adet INT, @Fiyat DECIMAL(10,2))
+{{b1}} DECIMAL(14,2)
+AS
+BEGIN
+    {{b2}} @Adet * @Fiyat;
+END;
+GO
+SELECT SiparisID, SUM({{b3}}(Adet, BirimFiyat)) AS Tutar
+FROM dbo.SiparisDetay GROUP BY SiparisID;`,
+      blanks: [
+        { id: 'b1', answer: 'RETURNS', accept: ['RETURNS'], hint: 'Başlıkta dönüş veri tipi bildirimi.', explain: 'Scalar fonksiyon başlığında `RETURNS` kullanılır.', width: 10 },
+        { id: 'b2', answer: 'RETURN', accept: ['RETURN'], hint: 'Çarpım sonucunu döndürür.', explain: 'Gövdede tek değeri döndürmek için `RETURN` yazılır.', width: 9 },
+        { id: 'b3', answer: 'dbo.fn_SatirTutari', accept: ['dbo.fn_SatirTutari'], hint: 'Şema önekiyle birlikte fonksiyon adı.', explain: 'Scalar UDF `SUM()` içinde doğrudan `dbo.` önekiyle kullanılabilir.', width: 21 }
+      ]
+    },
+    {
+      id: 'ex-udf-5', topic: 'udf', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Üyelik Süresi (DATEDIFF) — fn_UyelikGun',
+      prompt: 'Kayıt tarihinden bugüne kaç gün geçtiğini hesaplayan fonksiyonu tamamlayın.',
+      template: `CREATE OR ALTER FUNCTION dbo.fn_UyelikGun (@Kayit DATETIME)
+RETURNS INT
+AS
+BEGIN
+    RETURN {{b1}}({{b2}}, @Kayit, {{b3}}());
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'DATEDIFF', accept: ['DATEDIFF'], hint: 'İki tarih arasındaki farkı hesaplar.', explain: '`DATEDIFF(birim, baslangic, bitis)` tarih farkını tamsayı döndürür.', width: 11 },
+        { id: 'b2', answer: 'DAY', accept: ['DAY'], hint: 'Gün cinsinden fark birimi.', explain: 'Gün sayısı için ilk argüman `DAY` verilir.', width: 6 },
+        { id: 'b3', answer: 'GETDATE', accept: ['GETDATE'], hint: 'Bugünün tarih/saatini verir.', explain: '`GETDATE()` SQL Server\'ın güncel tarih ve saatini döndürür.', width: 10 }
+      ]
+    },
+    {
+      id: 'ex-udf-6', topic: 'udf', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Kategorideki Aktif Ürün Sayısı — fn_KategoriUrunSayisi',
+      prompt: 'Bir kategoride kaç aktif ürün bulunduğunu döndüren Scalar UDF\'yi doldurun.',
+      template: `CREATE OR ALTER FUNCTION dbo.fn_KategoriUrunSayisi (@KatID INT)
+RETURNS INT
+AS
+BEGIN
+    DECLARE @Sayi INT;
+    SELECT @Sayi = {{b1}}(*)
+    FROM dbo.Urunler
+    WHERE KategoriID = @KatID {{b2}} AktifMi = 1;
+    {{b3}} @Sayi;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'COUNT', accept: ['COUNT'], hint: 'Satır adedini sayan fonksiyon.', explain: '`COUNT(*)` eşleşen aktif ürün sayısını verir.', width: 8 },
+        { id: 'b2', answer: 'AND', accept: ['AND'], hint: 'İki filtre koşulunu bağlar.', explain: 'Hem kategori eşleşmeli hem de `AktifMi = 1` olmalıdır.', width: 6 },
+        { id: 'b3', answer: 'RETURN', accept: ['RETURN'], hint: 'Değişkendeki sayıyı döndürür.', explain: '`RETURN @Sayi;` hesaplanan sonucu döndürür.', width: 9 }
+      ]
+    },
+    {
+      id: 'ex-udf-7', topic: 'udf', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'WHERE İçinde Scalar UDF Kullanımı',
+      prompt: 'KDV\'li fiyatı 40.000 TL üzeri olan ürünleri UDF kullanarak listeleyin.',
+      template: `SELECT UrunID, UrunAdi,
+       {{b1}}(BirimFiyat) AS KdvliFiyat
+FROM dbo.Urunler
+{{b2}} dbo.fn_KdvliFiyat(BirimFiyat) > 40000
+{{b3}} KdvliFiyat DESC;`,
+      blanks: [
+        { id: 'b1', answer: 'dbo.fn_KdvliFiyat', accept: ['dbo.fn_KdvliFiyat'], hint: 'Şema önekiyle KDV fonksiyonu.', explain: 'Scalar UDF `SELECT` içinde `dbo.` önekiyle çağrılır.', width: 20 },
+        { id: 'b2', answer: 'WHERE', accept: ['WHERE'], hint: 'Satırları filtreleyen anahtar kelime.', explain: 'UDF, SP\'den farklı olarak `WHERE` içinde de kullanılabilir.', width: 8 },
+        { id: 'b3', answer: 'ORDER BY', accept: ['ORDER BY'], hint: 'Pahalıdan ucuza sıralama.', explain: '`ORDER BY` ifadesinde SELECT alias\'ı (`KdvliFiyat`) kullanılabilir.', width: 11 }
+      ]
+    },
+    {
+      id: 'ex-udf-8', topic: 'udf', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Fiyat Aralığı Inline TVF — fn_FiyatAralikUrun',
+      prompt: 'İki fiyat arasındaki aktif ürünleri döndüren Inline TVF\'yi tamamlayın.',
+      template: `CREATE OR ALTER FUNCTION dbo.fn_FiyatAralikUrun
+    (@Min DECIMAL(10,2), @Max DECIMAL(10,2))
+{{b1}}
+AS
+{{b2}} (
+    SELECT UrunID, UrunAdi, BirimFiyat
+    FROM dbo.Urunler
+    WHERE BirimFiyat {{b3}} @Min AND @Max
+      AND AktifMi = 1
+);`,
+      blanks: [
+        { id: 'b1', answer: 'RETURNS TABLE', accept: ['RETURNS TABLE'], hint: 'Inline TVF dönüş bildirimi.', explain: 'Inline TVF\'ler sütun şeması yazmadan `RETURNS TABLE` kullanır.', width: 16 },
+        { id: 'b2', answer: 'RETURN', accept: ['RETURN'], hint: 'Tek SELECT sonucunu döndürür.', explain: '`BEGIN...END` olmadan doğrudan `RETURN (SELECT ...)` yazılır.', width: 9 },
+        { id: 'b3', answer: 'BETWEEN', accept: ['BETWEEN'], hint: 'İki sınır arasındaki değerleri seçen operatör.', explain: '`BETWEEN @Min AND @Max` her iki sınırı da dahil eder.', width: 10 }
+      ]
+    },
+    {
+      id: 'ex-udf-9', topic: 'udf', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Şehir ve Min Bakiye Inline TVF — fn_SehirMusterileri',
+      prompt: 'Verilen şehirdeki en az <code>@MinBakiye</code> bakiyeli müşterileri döndüren fonksiyonu doldurun.',
+      template: `CREATE OR ALTER FUNCTION dbo.fn_SehirMusterileri
+    (@Sehir NVARCHAR(50), @MinBakiye DECIMAL(12,2))
+RETURNS TABLE
+AS
+{{b1}} (
+    SELECT MusteriID, Ad, Soyad, Bakiye
+    FROM dbo.Musteriler
+    {{b2}} Sehir = @Sehir AND Bakiye >= @MinBakiye
+);
+GO
+{{b3}} dbo.fn_SehirMusterileri(N'Ordu', 10000);`,
+      blanks: [
+        { id: 'b1', answer: 'RETURN', accept: ['RETURN'], hint: 'Inline TVF gövde ifadesi.', explain: 'Inline TVF tek bir `RETURN (SELECT ...)` cümlesinden oluşur.', width: 9 },
+        { id: 'b2', answer: 'WHERE', accept: ['WHERE'], hint: 'Şehir ve bakiye filtresi.', explain: 'Satır filtreleme `WHERE` ile yapılır.', width: 8 },
+        { id: 'b3', answer: 'SELECT * FROM', accept: ['SELECT * FROM'], hint: 'Tablo döndüren fonksiyonu sorgula.', explain: 'TVF bir tablo gibi `SELECT * FROM dbo.fn_Ad(...)` ile çağrılır.', width: 16 }
+      ]
+    },
+    {
+      id: 'ex-udf-10', topic: 'udf', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Müşterinin İptal Edilmemiş Siparişleri (ITVF)',
+      prompt: 'Belirtilen müşterinin aktif siparişlerini döndüren Inline TVF\'yi tamamlayın.',
+      template: `CREATE OR ALTER FUNCTION dbo.fn_MusteriAktifSiparis (@MusteriID INT)
+{{b1}}
+AS
+RETURN (
+    SELECT SiparisID, SiparisTarihi, KargoUcreti
+    FROM dbo.Siparisler
+    WHERE MusteriID = @MusteriID
+      AND Durum {{b2}} N'İptal'
+);`,
+      blanks: [
+        { id: 'b1', answer: 'RETURNS TABLE', accept: ['RETURNS TABLE'], hint: 'Tablo döndüren fonksiyon başlığı.', explain: 'Inline TVF `RETURNS TABLE` ile tanımlanır.', width: 16 },
+        { id: 'b2', answer: '<>', accept: ['<>', '!='], hint: 'İptal olmayan siparişleri seç.', explain: '`Durum <> N\'İptal\'` iptal dışındaki siparişleri bırakır.', width: 5 }
+      ]
+    },
+    {
+      id: 'ex-udf-11', topic: 'udf', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Sipariş Detay ve Ürün Adı JOIN (ITVF)',
+      prompt: 'Verilen <code>@SiparisID</code> içindeki ürünleri ve satır toplamlarını döndüren Inline TVF\'yi doldurun.',
+      template: `CREATE OR ALTER FUNCTION dbo.fn_SiparisKalemleri (@SiparisID INT)
+RETURNS TABLE
+AS
+RETURN (
+    SELECT u.UrunAdi, sd.Adet, sd.BirimFiyat,
+           sd.Adet * sd.BirimFiyat AS SatirToplam
+    FROM dbo.SiparisDetay sd
+    {{b1}} dbo.Urunler u ON sd.UrunID = u.UrunID
+    {{b2}} sd.SiparisID = @SiparisID
+);`,
+      blanks: [
+        { id: 'b1', answer: 'INNER JOIN', accept: ['INNER JOIN', 'JOIN'], hint: 'Ürün adını almak için birleştirme.', explain: '`UrunID` üzerinden `INNER JOIN` ile ürün adı çekilir.', width: 13 },
+        { id: 'b2', answer: 'WHERE', accept: ['WHERE'], hint: 'Hedef siparişi filtreler.', explain: '`WHERE sd.SiparisID = @SiparisID` sadece ilgili siparişi döner.', width: 8 }
+      ]
+    },
+    {
+      id: 'ex-udf-12', topic: 'udf', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'CROSS APPLY ile Her Müşterinin Aktif Siparişleri',
+      prompt: 'Inline TVF\'yi her müşteri satırı için çalıştıran <code>CROSS APPLY</code> sorgusunu tamamlayın.',
+      template: `SELECT m.Ad, m.Soyad, s.SiparisID, s.SiparisTarihi
+FROM dbo.Musteriler m
+{{b1}} {{b2}} dbo.fn_MusteriAktifSiparis(m.MusteriID) s;`,
+      blanks: [
+        { id: 'b1', answer: 'CROSS', accept: ['CROSS'], hint: 'INNER JOIN benzeri APPLY türü.', explain: '`CROSS APPLY` yalnızca fonksiyonu satır döndüren müşterileri listeler.', width: 8 },
+        { id: 'b2', answer: 'APPLY', accept: ['APPLY'], hint: 'Satır bazlı TVF bağlama operatörü.', explain: 'TVF\'ye dış tablodaki `m.MusteriID` kolonu `APPLY` ile geçilir.', width: 8 }
+      ]
+    },
+    {
+      id: 'ex-udf-13', topic: 'udf', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'OUTER APPLY ile Siparişi Olmayanları Dahil Et',
+      prompt: 'Siparişi olmasa bile tüm müşterileri sonuçta tutan <code>OUTER APPLY</code> sorgusunu doldurun.',
+      template: `SELECT m.Ad, m.Soyad, s.SiparisID
+FROM dbo.Musteriler m
+{{b1}} {{b2}} dbo.fn_MusteriAktifSiparis(m.MusteriID) s
+ORDER BY m.MusteriID;`,
+      blanks: [
+        { id: 'b1', answer: 'OUTER', accept: ['OUTER'], hint: 'LEFT JOIN benzeri APPLY türü.', explain: '`OUTER APPLY` eşleşen siparişi olmayan müşterileri de NULL ile korur.', width: 8 },
+        { id: 'b2', answer: 'APPLY', accept: ['APPLY'], hint: 'TVF çağırma operatörü.', explain: 'Dış tablonun sütununu TVF parametresine göndermek için `APPLY` kullanılır.', width: 8 }
+      ]
+    },
+    {
+      id: 'ex-udf-14', topic: 'udf', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Son @Gun Günün Siparişleri — fn_SonGunSiparisleri',
+      prompt: 'Girilen gün sayısı kadar geriye gidip siparişleri döndüren SARGable Inline TVF\'yi tamamlayın.',
+      template: `CREATE OR ALTER FUNCTION dbo.fn_SonGunSiparisleri (@Gun INT)
+RETURNS TABLE
+AS
+{{b1}} (
+    SELECT SiparisID, MusteriID, SiparisTarihi
+    FROM dbo.Siparisler
+    WHERE SiparisTarihi >= {{b2}}(DAY, -@Gun, {{b3}}())
+);`,
+      blanks: [
+        { id: 'b1', answer: 'RETURN', accept: ['RETURN'], hint: 'Inline TVF dönüş ifadesi.', explain: 'Inline TVF tek bir `RETURN (SELECT ...)` yazar.', width: 9 },
+        { id: 'b2', answer: 'DATEADD', accept: ['DATEADD'], hint: 'Tarihten gün çıkaran/ekleyen fonksiyon.', explain: '`DATEADD(DAY, -@Gun, GETDATE())` `@Gun` gün öncesini hesaplar.', width: 10 },
+        { id: 'b3', answer: 'GETDATE', accept: ['GETDATE'], hint: 'Şimdiki tarih ve saat fonksiyonu.', explain: '`GETDATE()` sunucunun güncel tarih/saatini verir.', width: 10 }
+      ]
+    },
+    {
+      id: 'ex-udf-15', topic: 'udf', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Şehir Bazlı Müşteri Özeti — fn_SehirOzet (MSTVF)',
+      prompt: 'Her şehirdeki müşteri sayısını ve toplam bakiyeyi tablo değişkenine dolduran MSTVF\'yi tamamlayın.',
+      template: `CREATE OR ALTER FUNCTION dbo.fn_SehirOzet ()
+{{b1}} @Ozet TABLE (Sehir NVARCHAR(50), MusteriSayisi INT, Bakiye DECIMAL(14,2))
+AS
+BEGIN
+    {{b2}} (Sehir, MusteriSayisi, Bakiye)
+    SELECT Sehir, COUNT(*), SUM(Bakiye)
+    FROM dbo.Musteriler
+    {{b3}} Sehir;
+    {{b4}};
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'RETURNS', accept: ['RETURNS'], hint: 'Tablo değişkeninden önce gelir.', explain: 'Multi-Statement TVF şeması `RETURNS @Ozet TABLE (...)` ile tanımlanır.', width: 10 },
+        { id: 'b2', answer: 'INSERT INTO @Ozet', accept: ['INSERT INTO @Ozet'], hint: 'Tablo değişkenini dolduran ifade.', explain: 'Hesaplanan satırlar `INSERT INTO @Ozet` ile doldurulur.', width: 20 },
+        { id: 'b3', answer: 'GROUP BY', accept: ['GROUP BY'], hint: 'Şehir bazlı gruplama.', explain: '`COUNT`/`SUM` ile seçilen `Sehir` gruplanmalıdır.', width: 11 },
+        { id: 'b4', answer: 'RETURN', accept: ['RETURN'], hint: 'En sonda boş dönüş komutu.', explain: 'MSTVF sonunda tablo adı yazılmadan sadece `RETURN;` yazılır.', width: 9 }
+      ]
+    },
+    {
+      id: 'ex-udf-16', topic: 'udf', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Ürün Fiyat Segmenti — fn_FiyatSegment (MSTVF)',
+      prompt: 'Ürünleri Ekonomik / Orta / Premium olarak sınıflandıran MSTVF\'yi tamamlayın.',
+      template: `CREATE OR ALTER FUNCTION dbo.fn_FiyatSegment ()
+RETURNS @T TABLE (UrunAdi NVARCHAR(150), Segment NVARCHAR(20))
+AS
+BEGIN
+    INSERT INTO @T (UrunAdi, Segment)
+    SELECT UrunAdi,
+        {{b1}}
+            WHEN BirimFiyat >= 20000 THEN N'Premium'
+            WHEN BirimFiyat >= 5000 THEN N'Orta'
+            {{b2}} N'Ekonomik'
+        END
+    FROM dbo.Urunler;
+    {{b3}};
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'CASE', accept: ['CASE'], hint: 'Koşullu segment seçimi.', explain: '`CASE WHEN ... THEN ... ELSE ... END` aralık sınıflaması yapar.', width: 7 },
+        { id: 'b2', answer: 'ELSE', accept: ['ELSE'], hint: 'Diğer tüm ürünler için varsayılan.', explain: '5000 altı ürünler `ELSE` dalıyla Ekonomik olur.', width: 7 },
+        { id: 'b3', answer: 'RETURN', accept: ['RETURN'], hint: 'MSTVF bitiş dönüş komutu.', explain: 'MSTVF gövdesi boş `RETURN;` ile biter.', width: 9 }
+      ]
+    },
+    {
+      id: 'ex-udf-17', topic: 'udf', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'İki Ayrı INSERT ile Stok Raporu (MSTVF)',
+      prompt: 'Aynı tablo değişkenine önce kritik stokları sonra pasif ürünleri ekleyen MSTVF\'yi doldurun.',
+      template: `CREATE OR ALTER FUNCTION dbo.fn_StokUyari ()
+RETURNS @Uyari TABLE (UrunAdi NVARCHAR(150), Tip NVARCHAR(20))
+AS
+BEGIN
+    {{b1}} (UrunAdi, Tip)
+    SELECT UrunAdi, N'Kritik Stok' FROM dbo.Urunler
+    WHERE AktifMi = 1 AND StokMiktari < 50;
+
+    INSERT INTO @Uyari (UrunAdi, Tip)
+    SELECT UrunAdi, N'Pasif Ürün' FROM dbo.Urunler
+    {{b2}} AktifMi = 0;
+    {{b3}};
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'INSERT INTO @Uyari', accept: ['INSERT INTO @Uyari'], hint: 'Tablo değişkenine ilk kayıt grubu.', explain: 'MSTVF içinde birden fazla `INSERT INTO @Degisken` yapılabilir.', width: 21 },
+        { id: 'b2', answer: 'WHERE', accept: ['WHERE'], hint: 'Pasif ürünleri süzer.', explain: 'İkinci ekleme sadece `AktifMi = 0` satırlarını alır.', width: 8 },
+        { id: 'b3', answer: 'RETURN', accept: ['RETURN'], hint: 'Boş dönüş komutu.', explain: 'MSTVF sonunda boş `RETURN;` yazılır.', width: 9 }
+      ]
+    },
+    {
+      id: 'ex-udf-18', topic: 'udf', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'WITH SCHEMABINDING ile Korumalı Scalar UDF',
+      prompt: 'Bağlı tablo şemasının kazara bozulmasını önleyen <code>WITH SCHEMABINDING</code> fonksiyonunu doldurun.',
+      template: `CREATE OR ALTER FUNCTION dbo.fn_NetTutar (@Tutar DECIMAL(10,2))
+RETURNS DECIMAL(10,2)
+{{b1}} {{b2}}
+AS
+BEGIN
+    {{b3}} @Tutar * 0.90;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'WITH', accept: ['WITH'], hint: 'Fonksiyon seçeneğini başlatır.', explain: 'UDF seçenekleri `WITH` ile belirtilir.', width: 7 },
+        { id: 'b2', answer: 'SCHEMABINDING', accept: ['SCHEMABINDING'], hint: 'Nesneyi şema değişikliklerine bağlar/korur.', explain: '`SCHEMABINDING` bağlı kolonların yanlışlıkla silinmesini önler ve optimizasyona katkı sağlar.', width: 16 },
+        { id: 'b3', answer: 'RETURN', accept: ['RETURN'], hint: 'Hesaplanan değeri döndürür.', explain: 'Gövde içinde `RETURN` yazılır.', width: 9 }
+      ]
+    },
+    {
+      id: 'ex-udf-19', topic: 'udf', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'UDF Listeleme ve Güvenli Silme',
+      prompt: 'Kullanıcı tanımlı fonksiyonları <code>sys.objects</code> ile listeleyip ardından güvenli silen kodu doldurun.',
+      template: `-- Veritabanındaki Scalar (FN), ITVF (IF), MSTVF (TF) listesi
+SELECT name, type_desc
+FROM sys.objects
+WHERE type {{b1}} ('FN', 'IF', 'TF');
+
+-- Varsa fonksiyonu sil
+{{b2}} IF EXISTS dbo.fn_NetTutar;`,
+      blanks: [
+        { id: 'b1', answer: 'IN', accept: ['IN'], hint: 'Birden çok tip kodunu kontrol eder.', explain: '`FN` (Scalar), `IF` (Inline TVF), `TF` (MSTVF) `IN (...)` ile süzülür.', width: 5 },
+        { id: 'b2', answer: 'DROP FUNCTION', accept: ['DROP FUNCTION'], hint: 'Fonksiyon silme DDL komutu.', explain: 'Fonksiyon kaldırmak için `DROP FUNCTION IF EXISTS` kullanılır.', width: 16 }
+      ]
+    },
+    {
+      id: 'ex-udf-20', topic: 'udf', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Inline TVF Üzerinde GROUP BY ve HAVING',
+      prompt: '<code>fn_KategoriUrunleri</code> sonucunu gruplayıp toplam stoğu 200 üstü olanları seçin.',
+      template: `SELECT UrunAdi, SUM(StokMiktari) AS ToplamStok
+FROM {{b1}}(1)
+{{b2}} UrunAdi
+{{b3}} SUM(StokMiktari) > 200;`,
+      blanks: [
+        { id: 'b1', answer: 'dbo.fn_KategoriUrunleri', accept: ['dbo.fn_KategoriUrunleri'], hint: 'Kategori ürünlerini dönen ITVF.', explain: 'Inline TVF `FROM` cümlesinde tablo gibi çağrılır.', width: 26 },
+        { id: 'b2', answer: 'GROUP BY', accept: ['GROUP BY'], hint: 'Ürün adına göre gruplar.', explain: '`SUM` ile birlikte seçilen kolon `GROUP BY` içinde olmalıdır.', width: 11 },
+        { id: 'b3', answer: 'HAVING', accept: ['HAVING'], hint: 'Aggregate sonucunu (SUM) filtreler.', explain: '`WHERE` satırları, `HAVING` ise gruplanmış `SUM` değerini filtreler.', width: 9 }
+      ]
+    },
+
+    // ---------------- INDEX EXTRA (ex-idx-1 .. ex-idx-20) ----------------
+    {
+      id: 'ex-idx-1', topic: 'idx', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Musteriler Şehir Covering Index (INCLUDE)',
+      prompt: 'Şehir bazlı müşteri sorgusunda Key Lookup oluşmaması için kapsayan indeksi doldurun.',
+      template: `CREATE {{b1}} INDEX IX_Musteriler_Sehir_Cov
+{{b2}} dbo.Musteriler (Sehir)
+{{b3}} (Ad, Soyad, Bakiye);`,
+      blanks: [
+        { id: 'b1', answer: 'NONCLUSTERED', accept: ['NONCLUSTERED'], hint: 'Kümelenmemiş index türü.', explain: 'İkincil arama dizini `NONCLUSTERED` olarak tanımlanır.', width: 15 },
+        { id: 'b2', answer: 'ON', accept: ['ON'], hint: 'Tablo adından önce zorunlu.', explain: 'İndeksin kurulacağı tablo `ON` ile belirtilir.', width: 5 },
+        { id: 'b3', answer: 'INCLUDE', accept: ['INCLUDE'], hint: 'Ek kolonları yaprağa ekler.', explain: '`INCLUDE` sayesinde sorgu ana tabloya dönmeden tek adımda okunur.', width: 10 }
+      ]
+    },
+    {
+      id: 'ex-idx-2', topic: 'idx', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Müşterinin Son Siparişleri İçin Sort Kaldırma',
+      prompt: 'Müşteri ID\'ye göre filtreleyip tarihe göre azalan sıralayan sorguda <code>Sort</code> maliyetini kaldıran indeksi doldurun.',
+      template: `CREATE NONCLUSTERED INDEX IX_Siparis_Mus_Tarih
+ON dbo.Siparisler (MusteriID {{b1}}, SiparisTarihi {{b2}})
+{{b3}} (Durum, KargoUcreti);`,
+      blanks: [
+        { id: 'b1', answer: 'ASC', accept: ['ASC'], hint: 'Müşteri ID artan sırada.', explain: 'Eşitlik filtresi (`=`) en sol kolonda `ASC` tutulur.', width: 6 },
+        { id: 'b2', answer: 'DESC', accept: ['DESC'], hint: 'En yeni sipariş üstte (azalan).', explain: '`ORDER BY SiparisTarihi DESC` ile uyumlu sıralama `Sort` maliyetini yok eder.', width: 7 },
+        { id: 'b3', answer: 'INCLUDE', accept: ['INCLUDE'], hint: 'Ek kolonları yaprak seviyesine ekler.', explain: '`INCLUDE` ile Key Lookup da tamamen sıfırlanır.', width: 10 }
+      ]
+    },
+    {
+      id: 'ex-idx-3', topic: 'idx', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'SiparisDetay Foreign Key İndeksi (SiparisID)',
+      prompt: 'Sipariş detaylarını getirirken JOIN ve filtre hızını artıran FK indeksini tamamlayın.',
+      template: `-- SQL Server FK kolonuna otomatik indeks kurmaz!
+{{b1}} IX_SiparisDetay_SiparisID
+ON dbo.SiparisDetay (SiparisID)
+{{b2}} (UrunID, Adet, BirimFiyat);`,
+      blanks: [
+        { id: 'b1', answer: 'CREATE NONCLUSTERED INDEX', accept: ['CREATE NONCLUSTERED INDEX'], hint: '3 kelimelik kümelenmemiş indeks oluşturma.', explain: 'FK kolonu üzerine `CREATE NONCLUSTERED INDEX` eklemek JOIN hızını katlar.', width: 27 },
+        { id: 'b2', answer: 'INCLUDE', accept: ['INCLUDE'], hint: 'Satır hesap kolonlarını kapsar.', explain: '`INCLUDE` sayesinde sipariş kalemleri tek Seek ile okunur.', width: 10 }
+      ]
+    },
+    {
+      id: 'ex-idx-4', topic: 'idx', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'UrunID Üzerinde Ürün Satış Analiz İndeksi',
+      prompt: '<code>SiparisDetay</code> tablosunda ürün bazlı satış toplamını hızlandıran indeksi doldurun.',
+      template: `CREATE NONCLUSTERED INDEX IX_SiparisDetay_UrunID
+{{b1}} dbo.SiparisDetay ({{b2}})
+{{b3}} (Adet, BirimFiyat);`,
+      blanks: [
+        { id: 'b1', answer: 'ON', accept: ['ON'], hint: 'Hedef tablodan önce gelen kelime.', explain: 'Sözdizimi: `ON dbo.SiparisDetay`.', width: 5 },
+        { id: 'b2', answer: 'UrunID', accept: ['UrunID'], hint: 'Ürün bazlı gruplama anahtar kolonu.', explain: '`GROUP BY UrunID` ve `JOIN` için anahtar kolon `UrunID` olmalıdır.', width: 9 },
+        { id: 'b3', answer: 'INCLUDE', accept: ['INCLUDE'], hint: 'SUM hesabında gereken kolonlar.', explain: '`Adet` ve `BirimFiyat` yaprağa eklenerek Key Lookup önlenir.', width: 10 }
+      ]
+    },
+    {
+      id: 'ex-idx-5', topic: 'idx', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Aktif ve Stoklu Ürünler — Filtered Index',
+      prompt: 'Yalnızca aktif ve stoğu 0\'dan büyük ürünleri indeksleyen Filtered Index\'i tamamlayın.',
+      template: `CREATE NONCLUSTERED INDEX IX_Urunler_SatisaHazir
+ON dbo.Urunler (KategoriID, BirimFiyat)
+INCLUDE (UrunAdi, StokMiktari)
+{{b1}} AktifMi = 1 {{b2}} StokMiktari > 0;`,
+      blanks: [
+        { id: 'b1', answer: 'WHERE', accept: ['WHERE'], hint: 'Filtered Index alt küme filtresi.', explain: 'Filtered Index tanımı sondaki `WHERE` koşulu ile kurulur.', width: 8 },
+        { id: 'b2', answer: 'AND', accept: ['AND'], hint: 'İki koşulu aynı anda sağlayan operatör.', explain: 'Hem aktif hem stoklu olması için `AND` kullanılır.', width: 6 }
+      ]
+    },
+    {
+      id: 'ex-idx-6', topic: 'idx', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Ücretli Kargolu Siparişler — Filtered Index',
+      prompt: 'Yalnızca kargo ücreti sıfırdan büyük siparişleri indeksleyip disk tasarrufu sağlayan kodu doldurun.',
+      template: `CREATE NONCLUSTERED INDEX IX_Siparisler_UcretliKargo
+ON dbo.Siparisler (SiparisTarihi)
+{{b1}} (MusteriID, KargoUcreti)
+{{b2}} KargoUcreti > 0;`,
+      blanks: [
+        { id: 'b1', answer: 'INCLUDE', accept: ['INCLUDE'], hint: 'Rapor kolonlarını yaprağa ekler.', explain: '`INCLUDE` ile Key Lookup önlenir.', width: 10 },
+        { id: 'b2', answer: 'WHERE', accept: ['WHERE'], hint: 'Sadece ücretli kargo alt kümesini seçer.', explain: 'Filtered Index `WHERE KargoUcreti > 0` ile yalnızca ilgili satırları tutar.', width: 8 }
+      ]
+    },
+    {
+      id: 'ex-idx-7', topic: 'idx', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'SARGable LIKE Yazımı (LEFT() Tuzağından Kaçın)',
+      prompt: 'İndeksi öldüren <code>LEFT(UrunAdi, 6) = N\'Laptop\'</code> yerine SARGable sorguyu tamamlayın.',
+      template: `-- YANLIŞ: WHERE LEFT(UrunAdi, 6) = N'Laptop'  -> Index Scan!
+-- DOĞRU (SARGable önek araması -> Index Seek):
+SELECT UrunID, UrunAdi, BirimFiyat
+FROM dbo.Urunler
+WHERE UrunAdi {{b1}} {{b2}};`,
+      blanks: [
+        { id: 'b1', answer: 'LIKE', accept: ['LIKE'], hint: 'Metin desen eşleme operatörü.', explain: 'Sadece sonda `%` olan `LIKE` aramaları B-Tree indeksini kullanabilir.', width: 7 },
+        { id: 'b2', answer: "N'Laptop%'", accept: ["N'Laptop%'", "'Laptop%'"], hint: 'Başında `%` olmayan önek deseni.', explain: '`N\'Laptop%\'` Seek yapar; `N\'%Laptop%\'` ise baştan tarama (Scan) yapar.', width: 13 }
+      ]
+    },
+    {
+      id: 'ex-idx-8', topic: 'idx', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'SARGable Aritmetik Filtre (Kolonu Yalnız Bırak)',
+      prompt: '<code>BirimFiyat * 1.20 &gt; 12000</code> yerine indeksi koruyan SARGable hali doldurun.',
+      template: `-- YANLIŞ: WHERE BirimFiyat * 1.20 > 12000  -> Index Scan!
+-- DOĞRU (hesabı sağ tarafa taşı, kolonu yalnız bırak):
+SELECT UrunID, UrunAdi, BirimFiyat
+FROM dbo.Urunler
+WHERE {{b1}} > 12000 {{b2}} 1.20;`,
+      blanks: [
+        { id: 'b1', answer: 'BirimFiyat', accept: ['BirimFiyat'], hint: 'Sol tarafta işlem yapılmadan durması gereken kolon.', explain: 'SARGable sorguda indeksli kolon sol tarafta tek başına olmalıdır.', width: 13 },
+        { id: 'b2', answer: '/', accept: ['/'], hint: 'Çarpmayı sağ tarafa taşırken kullanılan operatör.', explain: '`BirimFiyat * 1.20 > 12000` ifadesi `BirimFiyat > 12000 / 1.20` olarak yazılır.', width: 4 }
+      ]
+    },
+    {
+      id: 'ex-idx-9', topic: 'idx', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'SARGable Tarih Filtresi (DATEDIFF Yerine DATEADD)',
+      prompt: '<code>DATEDIFF(DAY, SiparisTarihi, GETDATE()) &lt;= 7</code> ifadesini SARGable hale getirin.',
+      template: `-- YANLIŞ: WHERE DATEDIFF(DAY, SiparisTarihi, GETDATE()) <= 7 -> Scan!
+-- DOĞRU (fonksiyonu sağ tarafa taşı -> Index Seek):
+SELECT SiparisID, MusteriID, SiparisTarihi
+FROM dbo.Siparisler
+WHERE SiparisTarihi {{b1}} {{b2}}(DAY, -7, {{b3}}());`,
+      blanks: [
+        { id: 'b1', answer: '>=', accept: ['>='], hint: 'Son 7 gün ve sonrasını alır.', explain: '7 gün öncesinden bugüne olan kayıtlar `>=` ile süzülür.', width: 5 },
+        { id: 'b2', answer: 'DATEADD', accept: ['DATEADD'], hint: 'Referans tarihten 7 gün çıkaran fonksiyon.', explain: '`DATEADD(DAY, -7, GETDATE())` sabit bir eşik tarih üretip Seek sağlar.', width: 10 },
+        { id: 'b3', answer: 'GETDATE', accept: ['GETDATE'], hint: 'Şimdiki tarih/saat fonksiyonu.', explain: '`GETDATE()` güncel sistem zamanını döndürür.', width: 10 }
+      ]
+    },
+    {
+      id: 'ex-idx-10', topic: 'idx', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'NULL İzni Veren Unique Filtered Index',
+      prompt: 'Dolu e-posta adreslerini benzersiz tutup birden fazla <code>NULL</code> değere izin veren indeksi doldurun.',
+      template: `CREATE {{b1}} NONCLUSTERED INDEX UX_Musteri_Eposta_NotNull
+ON dbo.Musteriler (Eposta)
+{{b2}} Eposta {{b3}};`,
+      blanks: [
+        { id: 'b1', answer: 'UNIQUE', accept: ['UNIQUE'], hint: 'Benzersizlik kuralı.', explain: '`UNIQUE` aynı dolu e-postanın ikinci kez eklenmesini engeller.', width: 9 },
+        { id: 'b2', answer: 'WHERE', accept: ['WHERE'], hint: 'Filtrelenmiş indeks koşulu.', explain: 'Standart UNIQUE constraint tek NULL\'a izin verir; `WHERE` ile çoklu NULL serbest kalır.', width: 8 },
+        { id: 'b3', answer: 'IS NOT NULL', accept: ['IS NOT NULL'], hint: 'Sadece dolu değerleri benzersiz tut.', explain: '`WHERE Eposta IS NOT NULL` boş satırları benzersizlik kontrolü dışında bırakır.', width: 14 }
+      ]
+    },
+    {
+      id: 'ex-idx-11', topic: 'idx', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'FILLFACTOR ile Page Split Önleme',
+      prompt: 'Yoğun ekleme alan tabloda sayfaları %85 doldurup %15 boşluk bırakan indeksi tamamlayın.',
+      template: `CREATE NONCLUSTERED INDEX IX_Siparisler_Tarih_FF
+ON dbo.Siparisler (SiparisTarihi)
+{{b1}} ({{b2}} = 85);`,
+      blanks: [
+        { id: 'b1', answer: 'WITH', accept: ['WITH'], hint: 'İndeks ayar bloğunu başlatır.', explain: 'İndeks seçenekleri `WITH (...)` parantezi içinde verilir.', width: 7 },
+        { id: 'b2', answer: 'FILLFACTOR', accept: ['FILLFACTOR'], hint: 'Sayfa doluluk oranını belirten ayar.', explain: '`FILLFACTOR = 85` her sayfada %15 boşluk bırakarak Page Split maliyetini azaltır.', width: 13 }
+      ]
+    },
+    {
+      id: 'ex-idx-12', topic: 'idx', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Tablodaki Tüm İndeksleri Toplu REBUILD Etme',
+      prompt: 'Tek komutla <code>dbo.Siparisler</code> üzerindeki bütün indeksleri yeniden inşa edin.',
+      template: `{{b1}} {{b2}} ON dbo.Siparisler {{b3}};`,
+      blanks: [
+        { id: 'b1', answer: 'ALTER INDEX', accept: ['ALTER INDEX'], hint: 'Mevcut indeks bakım komutu.', explain: 'İndeks bakım işlemleri `ALTER INDEX` ile yapılır.', width: 14 },
+        { id: 'b2', answer: 'ALL', accept: ['ALL'], hint: 'Tek indeks yerine tablodaki tümünü hedefler.', explain: '`ALTER INDEX ALL ON Tablo` tüm indeksleri kapsar.', width: 6 },
+        { id: 'b3', answer: 'REBUILD', accept: ['REBUILD'], hint: 'İndeksleri sıfırdan yeniden inşa eder.', explain: 'Ağır parçalanmada ve bakım penceresinde `REBUILD` kullanılır.', width: 10 }
+      ]
+    },
+    {
+      id: 'ex-idx-13', topic: 'idx', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'ETL Toplu Yükleme Altın Kuralı (DISABLE → REBUILD)',
+      prompt: 'Milyonlarca kayıt eklemeden önce indeksi kapatıp yükleme sonrası yeniden açın.',
+      template: `-- 1) Yükleme öncesi indeksi kapat (eklemeler 5-10x hızlanır)
+ALTER INDEX IX_Siparisler_Tarih_Covering ON dbo.Siparisler {{b1}};
+
+-- 2) Toplu INSERT ...
+
+-- 3) Yükleme bitince tek seferde sıfırdan inşa et (ENABLE yerine!)
+ALTER INDEX IX_Siparisler_Tarih_Covering ON dbo.Siparisler {{b2}};`,
+      blanks: [
+        { id: 'b1', answer: 'DISABLE', accept: ['DISABLE'], hint: 'İndeksi geçici olarak devre dışı bırak.', explain: 'ETL öncesi `DISABLE` ile her satırda indeks güncelleme maliyeti kaldırılır.', width: 10 },
+        { id: 'b2', answer: 'REBUILD', accept: ['REBUILD'], hint: 'Devre dışı indeksi tekrar aktif eden komut.', explain: 'Kapalı bir indeks `ENABLE` ile değil `REBUILD` ile açılır.', width: 10 }
+      ]
+    },
+    {
+      id: 'ex-idx-14', topic: 'idx', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'İndeks Parçalanma Oranını Sorgulama',
+      prompt: 'Bir tablodaki indekslerin yüzde kaç parçalandığını (<code>fragmentation</code>) kontrol edin.',
+      template: `SELECT index_id, avg_fragmentation_in_percent
+FROM sys.dm_db_index_physical_stats(
+    DB_ID(), {{b1}}('dbo.Siparisler'), NULL, NULL, 'LIMITED'
+)
+{{b2}} avg_fragmentation_in_percent > 5;`,
+      blanks: [
+        { id: 'b1', answer: 'OBJECT_ID', accept: ['OBJECT_ID'], hint: 'Tablo adından sayısal nesne ID alır.', explain: '`OBJECT_ID(\'dbo.Siparisler\')` DMF fonksiyonuna tablo kimliğini verir.', width: 12 },
+        { id: 'b2', answer: 'WHERE', accept: ['WHERE'], hint: '%5 üstü parçalananları filtreler.', explain: '`WHERE` ile sadece bakım gerektiren indeksler listelenir.', width: 8 }
+      ]
+    },
+    {
+      id: 'ex-idx-15', topic: 'idx', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'DROP INDEX IF EXISTS ve Yeniden Oluşturma',
+      prompt: 'Aynı isimli indeks varsa hata almadan silip yeniden oluşturan kalıbı tamamlayın.',
+      template: `{{b1}} IF EXISTS IX_Urunler_Adi {{b2}} dbo.Urunler;
+
+CREATE NONCLUSTERED INDEX IX_Urunler_Adi
+ON dbo.Urunler (UrunAdi);`,
+      blanks: [
+        { id: 'b1', answer: 'DROP INDEX', accept: ['DROP INDEX'], hint: 'İndeks silen DDL komutu.', explain: '`DROP INDEX IF EXISTS` indeks yoksa hata vermeden geçer.', width: 13 },
+        { id: 'b2', answer: 'ON', accept: ['ON'], hint: 'Tablo adından önce zorunlu.', explain: 'Silme komutunda da `ON dbo.Urunler` belirtilmelidir.', width: 5 }
+      ]
+    },
+    {
+      id: 'ex-idx-16', topic: 'idx', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Bileşik İndekste Eşitlik Kolonunu Başa Alma',
+      prompt: '<code>WHERE Durum = N\'İptal\' AND SiparisTarihi &gt;= ...</code> sorgusuna uygun kolon sırasını yazın.',
+      template: `-- Eşitlik (=) filtresi solda, aralık (>=) filtresi sağda olmalı:
+CREATE NONCLUSTERED INDEX IX_Siparis_Durum_Tarih
+ON dbo.Siparisler ({{b1}}, {{b2}});`,
+      blanks: [
+        { id: 'b1', answer: 'Durum', accept: ['Durum'], hint: 'Eşitlik (`=`) filtresi alan kolon.', explain: 'Eşitlik (`=`) koşulu her zaman bileşik indekste en sola yazılır.', width: 9 },
+        { id: 'b2', answer: 'SiparisTarihi', accept: ['SiparisTarihi'], hint: 'Aralık (`>=`) filtresi alan kolon.', explain: 'Aralık (`>`, `>=`, `BETWEEN`) kolonu eşitlikten sonra gelir.', width: 15 }
+      ]
+    },
+    {
+      id: 'ex-idx-17', topic: 'idx', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Çok Kolonlu Sıralama (Kategori ASC, Fiyat DESC)',
+      prompt: 'Aynı kategorideki ürünleri en pahalıdan ucuza listeleyen bileşik indeksi tamamlayın.',
+      template: `CREATE NONCLUSTERED INDEX IX_Urun_Kat_FiyatDesc
+ON dbo.Urunler (KategoriID {{b1}}, BirimFiyat {{b2}})
+{{b3}} (UrunAdi);`,
+      blanks: [
+        { id: 'b1', answer: 'ASC', accept: ['ASC'], hint: 'Kategori ID artan sırada.', explain: 'Eşitlik kolonu `ASC` olarak dizilir.', width: 6 },
+        { id: 'b2', answer: 'DESC', accept: ['DESC'], hint: 'En pahalı ürün üstte.', explain: '`ORDER BY BirimFiyat DESC` ile birebir eşleşince Sort kalkar.', width: 7 },
+        { id: 'b3', answer: 'INCLUDE', accept: ['INCLUDE'], hint: 'UrunAdi kolonunu yaprağa ekler.', explain: '`INCLUDE (UrunAdi)` Key Lookup\'ı önler.', width: 10 }
+      ]
+    },
+    {
+      id: 'ex-idx-18', topic: 'idx', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Devre Dışı Kalmış İndeksleri Tespit Etme',
+      prompt: 'Veritabanında yanlışlıkla <code>DISABLE</code> bırakılmış indeksleri listeleyen sorguyu tamamlayın.',
+      template: `SELECT OBJECT_NAME(object_id) AS TabloAdi, name AS IndeksAdi
+FROM {{b1}}
+WHERE {{b2}} = 1 AND name IS NOT NULL;`,
+      blanks: [
+        { id: 'b1', answer: 'sys.indexes', accept: ['sys.indexes'], hint: 'İndeks metadatasını tutan katalog.', explain: 'İndekslerin açık/kapalı durumu `sys.indexes` görünümündedir.', width: 14 },
+        { id: 'b2', answer: 'is_disabled', accept: ['is_disabled'], hint: 'Kapalı indekste 1 dönen kolon adı.', explain: '`is_disabled = 1` olan indeksler sorgularda kullanılmaz; `REBUILD` gerekir.', width: 14 }
+      ]
+    },
+    {
+      id: 'ex-idx-19', topic: 'idx', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Analitik Veri Ambarı İçin Columnstore Index',
+      prompt: 'Milyonlarca satırlık OLAP/raporlama tablosunda sütun bazlı sıkıştırma sağlayan indeksi tamamlayın.',
+      template: `-- OLAP / Data Warehouse analitik sorguları için 10x hızlı sıkıştırılmış indeks:
+CREATE NONCLUSTERED {{b1}} INDEX IX_SiparisDetay_CS
+ON dbo.SiparisDetay (UrunID, Adet, BirimFiyat);`,
+      blanks: [
+        { id: 'b1', answer: 'COLUMNSTORE', accept: ['COLUMNSTORE'], hint: 'Sütun bazlı sıkıştırma yapan özel indeks türü.', explain: '`COLUMNSTORE` indeks satır değil sütun bazlı sıkıştırma yaparak toplu raporları hızlandırır.', width: 15 }
+      ]
+    },
+    {
+      id: 'ex-idx-20', topic: 'idx', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Key Lookup Giderme — Bakiye Kolonunu Kapsama',
+      prompt: 'Soyad aramasında <code>Bakiye</code> için oluşan Key Lookup maliyetini çözen Covering Index\'i doldurun.',
+      template: `-- Sorgu: SELECT MusteriID, Soyad, Bakiye FROM dbo.Musteriler WHERE Soyad = N'Kaya';
+DROP INDEX IF EXISTS IX_Musteriler_Soyad {{b1}} dbo.Musteriler;
+
+CREATE NONCLUSTERED INDEX IX_Musteriler_Soyad_Cov
+ON dbo.Musteriler (Soyad)
+{{b2}} (Bakiye);`,
+      blanks: [
+        { id: 'b1', answer: 'ON', accept: ['ON'], hint: 'Silme komutunda tablodan önceki kelime.', explain: 'Eski indeksi kaldırırken `ON dbo.Musteriler` yazılması zorunludur.', width: 5 },
+        { id: 'b2', answer: 'INCLUDE', accept: ['INCLUDE'], hint: 'Bakiye kolonunu yaprak seviyesine ekler.', explain: '`Bakiye` yaprak seviyesine alınınca Key Lookup tamamen kaybolur.', width: 10 }
+      ]
+    },
+
+    // ---------------- TRIGGER EXTRA (ex-trg-1 .. ex-trg-20) ----------------
+    {
+      id: 'ex-trg-1', topic: 'trg', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Yeni Ürün İlk Fiyat Logu — AFTER INSERT',
+      prompt: 'Yeni ürün eklendiğinde başlangıç fiyatını <code>UrunFiyatLog</code> tablosuna kaydeden trigger\'ı doldurun.',
+      template: `CREATE OR ALTER TRIGGER dbo.trg_UrunIlkFiyatLog
+ON dbo.Urunler
+{{b1}}
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO dbo.UrunFiyatLog
+        (UrunID, EskiFiyat, YeniFiyat, DegistirenKullanici)
+    SELECT i.UrunID, 0.00, i.BirimFiyat, {{b2}}
+    FROM {{b3}} i;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'AFTER INSERT', accept: ['AFTER INSERT', 'FOR INSERT'], hint: 'Yeni ürün eklendikten sonra çalışır.', explain: 'Başlangıç kaydını loglamak için `AFTER INSERT` kullanılır.', width: 15 },
+        { id: 'b2', answer: 'SUSER_SNAME()', accept: ['SUSER_SNAME()'], hint: 'Kaydı ekleyen kullanıcı adı fonksiyonu.', explain: '`SUSER_SNAME()` aktif oturum kullanıcı adını döndürür.', width: 16 },
+        { id: 'b3', answer: 'INSERTED', accept: ['INSERTED'], hint: 'Yeni eklenen ürünleri tutan sanal tablo.', explain: 'INSERT sonrasında `DELETED` boştur; veriler `INSERTED` tablosundadır.', width: 11 }
+      ]
+    },
+    {
+      id: 'ex-trg-2', topic: 'trg', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Sıfır veya Negatif Fiyatı Engelle — AFTER INSERT, UPDATE',
+      prompt: 'Ekleme veya güncellemede <code>BirimFiyat &lt;= 0</code> gelirse işlemi geri alan trigger\'ı tamamlayın.',
+      template: `CREATE OR ALTER TRIGGER dbo.trg_FiyatKontrol
+ON dbo.Urunler
+AFTER {{b1}}
+AS
+BEGIN
+    IF {{b2}} (SELECT 1 FROM INSERTED WHERE BirimFiyat <= 0)
+    BEGIN
+        RAISERROR(N'Birim fiyat sıfırdan büyük olmalıdır!', 16, 1);
+        {{b3}};
+    END;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'INSERT, UPDATE', accept: ['INSERT, UPDATE', 'INSERT,UPDATE', 'UPDATE, INSERT', 'UPDATE,INSERT'], hint: 'Hem ekleme hem güncelleme olayı.', explain: 'İki olay tek trigger\'da virgülle (`INSERT, UPDATE`) yakalanır.', width: 17 },
+        { id: 'b2', answer: 'EXISTS', accept: ['EXISTS'], hint: 'Geçersiz satır var mı kontrolü.', explain: '`IF EXISTS (...)` ihlal varsa TRUE döner.', width: 9 },
+        { id: 'b3', answer: 'ROLLBACK TRANSACTION', accept: ['ROLLBACK TRANSACTION', 'ROLLBACK TRAN', 'ROLLBACK'], hint: 'Ana işlemi de geri alır.', explain: '`ROLLBACK TRANSACTION;` geçersiz kaydın eklenmesini engeller.', width: 22 }
+      ]
+    },
+    {
+      id: 'ex-trg-3', topic: 'trg', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Stok 0 Olunca Otomatik Pasife Çek — AFTER UPDATE',
+      prompt: 'Güncelleme sonrası stoğu <code>0</code> olan ürünleri otomatik <code>AktifMi = 0</code> yapan trigger\'ı doldurun.',
+      template: `CREATE OR ALTER TRIGGER dbo.trg_StokBitincePasif
+ON dbo.Urunler
+{{b1}}
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF {{b2}}
+        UPDATE u SET u.AktifMi = 0
+        FROM dbo.Urunler u
+        INNER JOIN {{b3}} i ON u.UrunID = i.UrunID
+        WHERE i.StokMiktari = 0;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'AFTER UPDATE', accept: ['AFTER UPDATE', 'FOR UPDATE'], hint: 'Stok güncellemesi sonrası tetiklenir.', explain: 'Güncelleme sonucuna göre işlem yapmak için `AFTER UPDATE` kullanılır.', width: 15 },
+        { id: 'b2', answer: 'UPDATE(StokMiktari)', accept: ['UPDATE(StokMiktari)'], hint: 'Yalnızca stok kolonu değiştiyse çalış.', explain: '`IF UPDATE(StokMiktari)` gereksiz çalışmayı engeller.', width: 22 },
+        { id: 'b3', answer: 'INSERTED', accept: ['INSERTED'], hint: 'Güncel yeni stok miktarını tutar.', explain: 'Yeni `StokMiktari` değeri `INSERTED` tablosundadır.', width: 11 }
+      ]
+    },
+    {
+      id: 'ex-trg-4', topic: 'trg', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Pasif Ürüne Satış Engelleme — AFTER INSERT',
+      prompt: '<code>AktifMi = 0</code> olan bir ürün <code>SiparisDetay</code>\'a eklenmek istenirse iptal eden trigger\'ı doldurun.',
+      template: `CREATE OR ALTER TRIGGER dbo.trg_PasifUrunSatisEngel
+ON dbo.SiparisDetay
+AFTER INSERT
+AS
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM {{b1}} i
+        INNER JOIN dbo.Urunler u ON i.UrunID = u.UrunID
+        WHERE u.AktifMi = {{b2}}
+    )
+    BEGIN
+        {{b3}}(N'Pasif ürün satılamaz!', 16, 1);
+        ROLLBACK TRANSACTION;
+    END;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'INSERTED', accept: ['INSERTED'], hint: 'Yeni eklenen sipariş satırları.', explain: 'Eklenen `UrunID` değerleri `INSERTED` tablosundan okunur.', width: 11 },
+        { id: 'b2', answer: '0', accept: ['0'], hint: 'BIT kolonunda pasif değeri.', explain: 'SQL Server\'da `AktifMi = 0` pasif ürünü temsil eder.', width: 4 },
+        { id: 'b3', answer: 'RAISERROR', accept: ['RAISERROR'], hint: 'Hata mesajı ve (16, 1) üreten komut.', explain: 'Rollback öncesi kullanıcıya `RAISERROR` ile bilgi verilir.', width: 12 }
+      ]
+    },
+    {
+      id: 'ex-trg-5', topic: 'trg', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Sipariş Adet Değişiminde Fark Kadar Stok Güncelle',
+      prompt: '<code>SiparisDetay.Adet</code> güncellendiğinde yeni ve eski adet farkı kadar stoğu ayarlayın.',
+      template: `CREATE OR ALTER TRIGGER dbo.trg_SiparisAdetGuncelle
+ON dbo.SiparisDetay
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE u
+    SET u.StokMiktari = u.StokMiktari - (i.Adet - d.Adet)
+    FROM dbo.Urunler u
+    INNER JOIN {{b1}} i ON u.UrunID = i.UrunID
+    INNER JOIN {{b2}} d ON i.DetayID = d.DetayID
+    WHERE i.Adet {{b3}} d.Adet;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'INSERTED', accept: ['INSERTED'], hint: 'Yeni adedi tutan sanal tablo.', explain: 'Güncelleme sonrası yeni adet `INSERTED` içindedir.', width: 11 },
+        { id: 'b2', answer: 'DELETED', accept: ['DELETED'], hint: 'Eski adedi tutan sanal tablo.', explain: 'Güncelleme öncesi eski adet `DELETED` içindedir.', width: 10 },
+        { id: 'b3', answer: '<>', accept: ['<>', '!='], hint: 'Adet gerçekten değişmişse çalış.', explain: '`i.Adet <> d.Adet` gereksiz stok güncellemesini önler.', width: 5 }
+      ]
+    },
+    {
+      id: 'ex-trg-6', topic: 'trg', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Tamamlanmış Sipariş Silmeyi Engelle — AFTER DELETE',
+      prompt: '<code>Durum = N\'Tamamlandı\'</code> olan siparişlerin silinmesini engelleyen trigger\'ı tamamlayın.',
+      template: `CREATE OR ALTER TRIGGER dbo.trg_TamamlananSilmeEngel
+ON dbo.Siparisler
+{{b1}}
+AS
+BEGIN
+    IF EXISTS (SELECT 1 FROM {{b2}} WHERE Durum = N'Tamamlandı')
+    BEGIN
+        RAISERROR(N'Tamamlanmış sipariş silinemez!', 16, 1);
+        {{b3}};
+    END;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'AFTER DELETE', accept: ['AFTER DELETE', 'FOR DELETE'], hint: 'Silme sonrası kontrol ve geri alma.', explain: '`AFTER DELETE` silinen satırları `DELETED` tablosunda denetleyebilir.', width: 15 },
+        { id: 'b2', answer: 'DELETED', accept: ['DELETED'], hint: 'Silinmek istenen siparişlerin tablosu.', explain: 'DELETE sırasında sadece `DELETED` tablosu doludur.', width: 10 },
+        { id: 'b3', answer: 'ROLLBACK TRANSACTION', accept: ['ROLLBACK TRANSACTION', 'ROLLBACK TRAN', 'ROLLBACK'], hint: 'Silme işlemini iptal eder.', explain: '`ROLLBACK TRANSACTION;` silinen kaydı geri getirir.', width: 22 }
+      ]
+    },
+    {
+      id: 'ex-trg-7', topic: 'trg', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Kategori Silmeyi Baypas Et — INSTEAD OF DELETE',
+      prompt: 'Kategorilerin fiziksel olarak silinmesini engelleyip uyarı veren trigger\'ı doldurun.',
+      template: `CREATE OR ALTER TRIGGER dbo.trg_KategoriSilmeEngel
+ON dbo.Kategoriler
+{{b1}}
+AS
+BEGIN
+    SET NOCOUNT ON;
+    {{b2}} N'Güvenlik nedeniyle kategori silinemez!';
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'INSTEAD OF DELETE', accept: ['INSTEAD OF DELETE'], hint: 'Asıl DELETE\'i hiç çalıştırmadan baypas eder.', explain: 'Silme komutunu tamamen durdurmak için `INSTEAD OF DELETE` kullanılır.', width: 20 },
+        { id: 'b2', answer: 'PRINT', accept: ['PRINT'], hint: 'Messages sekmesine uyarı yazar.', explain: 'İşlem engellendiği bilgisi `PRINT` ile verilir.', width: 8 }
+      ]
+    },
+    {
+      id: 'ex-trg-8', topic: 'trg', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Negatif Müşteri Bakiyesini Engelle — AFTER UPDATE',
+      prompt: 'Müşteri bakiyesi sıfırın altına düşerse güncellemeyi geri alan trigger\'ı tamamlayın.',
+      template: `CREATE OR ALTER TRIGGER dbo.trg_NegatifBakiyeEngel
+ON dbo.Musteriler
+AFTER UPDATE
+AS
+BEGIN
+    IF {{b1}} (SELECT 1 FROM {{b2}} WHERE Bakiye < 0)
+    BEGIN
+        RAISERROR(N'Bakiye negatif olamaz!', 16, 1);
+        {{b3}};
+    END;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'EXISTS', accept: ['EXISTS'], hint: 'Negatif satır var mı?', explain: '`IF EXISTS` en az bir hatalı bakiye bulunca bloğu çalıştırır.', width: 9 },
+        { id: 'b2', answer: 'INSERTED', accept: ['INSERTED'], hint: 'Güncellenmiş yeni bakiye değerleri.', explain: 'Yeni `Bakiye` değeri `INSERTED` tablosundadır.', width: 11 },
+        { id: 'b3', answer: 'ROLLBACK TRANSACTION', accept: ['ROLLBACK TRANSACTION', 'ROLLBACK TRAN', 'ROLLBACK'], hint: 'Güncellemeyi iptal eder.', explain: '`ROLLBACK TRANSACTION` negatif bakiyeyi engeller.', width: 22 }
+      ]
+    },
+    {
+      id: 'ex-trg-9', topic: 'trg', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Sipariş İptal Edilince Stok İadesi — AFTER UPDATE',
+      prompt: 'Sipariş durumu <code>İptal</code> değerine çekildiğinde ürün stoklarını geri artıran trigger\'ı doldurun.',
+      template: `CREATE OR ALTER TRIGGER dbo.trg_SiparisIptalStokIade
+ON dbo.Siparisler
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE u SET u.StokMiktari = u.StokMiktari + sd.Adet
+    FROM dbo.Urunler u
+    INNER JOIN dbo.SiparisDetay sd ON u.UrunID = sd.UrunID
+    INNER JOIN {{b1}} i ON sd.SiparisID = i.SiparisID
+    INNER JOIN {{b2}} d ON i.SiparisID = d.SiparisID
+    WHERE d.Durum {{b3}} N'İptal' AND i.Durum = N'İptal';
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'INSERTED', accept: ['INSERTED'], hint: 'Yeni durumun `İptal` olduğu tablo.', explain: 'Güncel `Durum` bilgisi `INSERTED` içindedir.', width: 11 },
+        { id: 'b2', answer: 'DELETED', accept: ['DELETED'], hint: 'Önceki durumun `İptal` olmadığı tablo.', explain: 'Önceden iptal edilmiş bir siparişe iki kez iade yapmamak için `DELETED` ile karşılaştırılır.', width: 10 },
+        { id: 'b3', answer: '<>', accept: ['<>', '!='], hint: 'Eski durum İptal değilse.', explain: '`d.Durum <> N\'İptal\' AND i.Durum = N\'İptal\'` sadece geçiş anını yakalar.', width: 5 }
+      ]
+    },
+    {
+      id: 'ex-trg-10', topic: 'trg', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'INSTEAD OF INSERT ile Kategori Adı Temizleme',
+      prompt: 'Eklenen kategori adlarının başındaki/sonundaki boşlukları temizleyip ekleyen trigger\'ı tamamlayın.',
+      template: `CREATE OR ALTER TRIGGER dbo.trg_KategoriTemizle
+ON dbo.Kategoriler
+{{b1}}
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO dbo.Kategoriler (KategoriAdi)
+    SELECT {{b2}}({{b3}}(i.KategoriAdi))
+    FROM INSERTED i;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'INSTEAD OF INSERT', accept: ['INSTEAD OF INSERT'], hint: 'Asıl INSERT yerine temizlenmiş halini ekler.', explain: '`INSTEAD OF INSERT` gelen satırları önce dönüştürüp sonra asıl tabloya yazar.', width: 20 },
+        { id: 'b2', answer: 'LTRIM', accept: ['LTRIM'], hint: 'Soldaki boşlukları siler.', explain: '`LTRIM` baştaki boşlukları temizler.', width: 8 },
+        { id: 'b3', answer: 'RTRIM', accept: ['RTRIM'], hint: 'Sağdaki boşlukları siler.', explain: '`RTRIM` sondaki boşlukları temizler.', width: 8 }
+      ]
+    },
+    {
+      id: 'ex-trg-11', topic: 'trg', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'KayitTarihi Değiştirilemez — AFTER UPDATE',
+      prompt: 'Müşteri <code>KayitTarihi</code> kolonu değiştirilmeye çalışılırsa işlemi geri alan trigger\'ı doldurun.',
+      template: `CREATE OR ALTER TRIGGER dbo.trg_KayitTarihiKoru
+ON dbo.Musteriler
+AFTER UPDATE
+AS
+BEGIN
+    IF {{b1}}
+    BEGIN
+        IF EXISTS (
+            SELECT 1 FROM INSERTED i
+            INNER JOIN DELETED d ON i.MusteriID = d.MusteriID
+            WHERE i.KayitTarihi {{b2}} d.KayitTarihi
+        )
+        BEGIN
+            RAISERROR(N'KayitTarihi değiştirilemez!', 16, 1);
+            {{b3}};
+        END;
+    END;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'UPDATE(KayitTarihi)', accept: ['UPDATE(KayitTarihi)'], hint: 'Yalnızca KayitTarihi hedeflendiyse kontrol et.', explain: '`IF UPDATE(KayitTarihi)` başka kolonlar değiştiğinde gereksiz çalışmayı önler.', width: 22 },
+        { id: 'b2', answer: '<>', accept: ['<>', '!='], hint: 'Gerçekten farklı bir tarih yazıldıysa.', explain: 'Aynı tarihin tekrar atanmasını hata saymamak için `<>` gerekir.', width: 5 },
+        { id: 'b3', answer: 'ROLLBACK TRANSACTION', accept: ['ROLLBACK TRANSACTION', 'ROLLBACK TRAN', 'ROLLBACK'], hint: 'Değişikliği geri alır.', explain: '`ROLLBACK TRANSACTION` ana UPDATE\'i iptal eder.', width: 22 }
+      ]
+    },
+    {
+      id: 'ex-trg-12', topic: 'trg', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Çoklu Kolon Kontrolü — IF UPDATE(A) OR UPDATE(B)',
+      prompt: '<code>BirimFiyat</code> veya <code>StokMiktari</code> güncellendiğinde uyarı veren kontrol satırını doldurun.',
+      template: `CREATE OR ALTER TRIGGER dbo.trg_UrunIzle
+ON dbo.Urunler
+AFTER UPDATE
+AS
+BEGIN
+    IF {{b1}} {{b2}} {{b3}}
+        PRINT N'Fiyat veya stok bilgisi güncellendi.';
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'UPDATE(BirimFiyat)', accept: ['UPDATE(BirimFiyat)'], hint: 'Fiyat kolonu kontrolü.', explain: '`UPDATE(BirimFiyat)` fiyat sütunu hedeflendiğinde TRUE döner.', width: 21 },
+        { id: 'b2', answer: 'OR', accept: ['OR'], hint: 'İkisinden biri değişirse yeterli.', explain: 'İki kolondan herhangi biri için `OR` bağlacı kullanılır.', width: 5 },
+        { id: 'b3', answer: 'UPDATE(StokMiktari)', accept: ['UPDATE(StokMiktari)'], hint: 'Stok kolonu kontrolü.', explain: '`UPDATE(StokMiktari)` stok sütunu hedeflendiğinde TRUE döner.', width: 22 }
+      ]
+    },
+    {
+      id: 'ex-trg-13', topic: 'trg', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: '0 Satır Etkilendiğinde Erken Çıkış (Performans)',
+      prompt: '<code>WHERE</code> koşulu hiçbir satırla eşleşmediğinde trigger\'ı hemen sonlandıran satırı doldurun.',
+      template: `CREATE OR ALTER TRIGGER dbo.trg_ErkenCikis
+ON dbo.Urunler
+AFTER UPDATE
+AS
+BEGIN
+    IF {{b1}} = 0 {{b2}}; -- Hiç satır etkilenmediyse çık!
+    SET NOCOUNT ON;
+    PRINT N'Gerçek güncelleme işlendi.';
+END;`,
+      blanks: [
+        { id: 'b1', answer: '@@ROWCOUNT', accept: ['@@ROWCOUNT'], hint: 'Ana DML\'in etkilediği satır sayısı.', explain: 'Trigger\'ın ilk satırındaki `@@ROWCOUNT` tetikleyen DML\'in satır sayısını verir.', width: 13 },
+        { id: 'b2', answer: 'RETURN', accept: ['RETURN'], hint: 'Trigger\'dan hemen çıkış komutu.', explain: '`IF @@ROWCOUNT = 0 RETURN;` gereksiz JOIN/log maliyetini önler.', width: 9 }
+      ]
+    },
+    {
+      id: 'ex-trg-14', topic: 'trg', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Tablodaki Tüm Trigger\'ları Toplu Kapatma / Açma',
+      prompt: 'Bakım sırasında <code>dbo.Urunler</code> tablosundaki tüm tetikleyicileri kapatıp tekrar açın.',
+      template: `-- Tüm tetikleyicileri geçici kapat
+{{b1}} {{b2}} ON dbo.Urunler;
+
+-- Bakım işlemleri...
+
+-- Tüm tetikleyicileri tekrar aç
+{{b3}} ALL ON dbo.Urunler;`,
+      blanks: [
+        { id: 'b1', answer: 'DISABLE TRIGGER', accept: ['DISABLE TRIGGER'], hint: 'Tetikleyici kapatma komutu.', explain: '`DISABLE TRIGGER ALL ON Tablo;` tüm tetikleyicileri durdurur.', width: 18 },
+        { id: 'b2', answer: 'ALL', accept: ['ALL'], hint: 'Tek isim yerine hepsini seçer.', explain: '`ALL` anahtar kelimesi o tablodaki tüm trigger\'ları kapsar.', width: 6 },
+        { id: 'b3', answer: 'ENABLE TRIGGER', accept: ['ENABLE TRIGGER'], hint: 'Hepsini yeniden aktif eder.', explain: 'Bakım bitince `ENABLE TRIGGER ALL ON Tablo;` ile açılır.', width: 17 }
+      ]
+    },
+    {
+      id: 'ex-trg-15', topic: 'trg', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'sys.triggers ile Tip ve Durum Raporu',
+      prompt: 'Hangi trigger\'ın <code>INSTEAD OF</code>, hangisinin devre dışı olduğunu listeleyen sorguyu tamamlayın.',
+      template: `SELECT
+    t.name AS TriggerAdi,
+    {{b1}}(t.parent_id) AS TabloAdi,
+    t.is_instead_of_trigger,
+    t.is_disabled
+FROM {{b2}} t
+WHERE t.parent_id {{b3}} 0;`,
+      blanks: [
+        { id: 'b1', answer: 'OBJECT_NAME', accept: ['OBJECT_NAME'], hint: 'Sayısal parent_id değerini tablo adına çevirir.', explain: '`OBJECT_NAME(t.parent_id)` bağlı tablo veya view adını döndürür.', width: 14 },
+        { id: 'b2', answer: 'sys.triggers', accept: ['sys.triggers'], hint: 'Trigger kataloğu.', explain: 'Tüm trigger bilgileri `sys.triggers` görünümünde tutulur.', width: 15 },
+        { id: 'b3', answer: '>', accept: ['>'], hint: 'DB düzeyi trigger\'ları (parent_id=0) ele.', explain: '`parent_id > 0` yalnızca tablo/view DML trigger\'larını bırakır.', width: 4 }
+      ]
+    },
+    {
+      id: 'ex-trg-16', topic: 'trg', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'sp_helptrigger ve Güvenli Silme',
+      prompt: 'Bir tablodaki trigger\'ları sistem prosedürüyle inceleyip seçileni güvenli şekilde silin.',
+      template: `-- Tabloya bağlı tüm trigger'ları listele
+{{b1}} {{b2}} 'dbo.Urunler';
+
+-- Test trigger'ını güvenli sil
+{{b3}} IF EXISTS dbo.trg_ErkenCikis;`,
+      blanks: [
+        { id: 'b1', answer: 'EXEC', accept: ['EXEC', 'EXECUTE'], hint: 'Sistem prosedürünü çalıştırır.', explain: 'Sistem saklı yordamları `EXEC` ile çağrılır.', width: 8 },
+        { id: 'b2', answer: 'sp_helptrigger', accept: ['sp_helptrigger'], hint: 'Tablonun trigger özetini veren sistem SP\'si.', explain: '`sp_helptrigger` tablo üzerindeki trigger ve olaylarını listeler.', width: 17 },
+        { id: 'b3', answer: 'DROP TRIGGER', accept: ['DROP TRIGGER'], hint: 'Tetikleyiciyi silen DDL komutu.', explain: '`DROP TRIGGER IF EXISTS` yoksa hata vermez.', width: 15 }
+      ]
+    },
+    {
+      id: 'ex-trg-17', topic: 'trg', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Toplu Silmede GROUP BY ile Stok İadesi',
+      prompt: 'Tek <code>DELETE</code> ile aynı üründen birden fazla sipariş detayı silinirse toplam adedi iade edin.',
+      template: `CREATE OR ALTER TRIGGER dbo.trg_TopluStokIade
+ON dbo.SiparisDetay
+AFTER DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    ;WITH Iade AS (
+        SELECT UrunID, {{b1}}(Adet) AS ToplamAdet
+        FROM {{b2}}
+        {{b3}} UrunID
+    )
+    UPDATE u SET u.StokMiktari = u.StokMiktari + i.ToplamAdet
+    FROM dbo.Urunler u INNER JOIN Iade i ON u.UrunID = i.UrunID;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'SUM', accept: ['SUM'], hint: 'Silinen adetleri ürün bazlı toplar.', explain: 'Aynı üründen birden fazla satır silindiyse `SUM(Adet)` gerekir.', width: 6 },
+        { id: 'b2', answer: 'DELETED', accept: ['DELETED'], hint: 'Silinen satırların bulunduğu tablo.', explain: 'DELETE sırasında `DELETED` tablosu okunur.', width: 10 },
+        { id: 'b3', answer: 'GROUP BY', accept: ['GROUP BY'], hint: 'Ürün bazında gruplama.', explain: '`UrunID` bazında toplam için `GROUP BY UrunID` şarttır.', width: 11 }
+      ]
+    },
+    {
+      id: 'ex-trg-18', topic: 'trg', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Aktif Siparişi Olan Müşteri Silme Engeli',
+      prompt: 'İptal edilmemiş siparişi bulunan müşterinin silinmesini engelleyen trigger\'ı tamamlayın.',
+      template: `CREATE OR ALTER TRIGGER dbo.trg_MusteriSilmeEngel
+ON dbo.Musteriler
+AFTER DELETE
+AS
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM {{b1}} d
+        {{b2}} dbo.Siparisler s ON d.MusteriID = s.MusteriID
+        WHERE s.Durum <> N'İptal'
+    )
+    BEGIN
+        RAISERROR(N'Aktif siparişi olan müşteri silinemez!', 16, 1);
+        {{b3}};
+    END;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'DELETED', accept: ['DELETED'], hint: 'Silinmek istenen müşteriler.', explain: 'Silinen müşterilerin ID\'leri `DELETED` içindedir.', width: 10 },
+        { id: 'b2', answer: 'INNER JOIN', accept: ['INNER JOIN', 'JOIN'], hint: 'Siparisler tablosuyla eşleştir.', explain: 'Eşleşen aktif siparişi bulmak için `INNER JOIN` kullanılır.', width: 13 },
+        { id: 'b3', answer: 'ROLLBACK TRANSACTION', accept: ['ROLLBACK TRANSACTION', 'ROLLBACK TRAN', 'ROLLBACK'], hint: 'Silme işlemini iptal eder.', explain: '`ROLLBACK TRANSACTION` müşteri silmeyi tamamen geri alır.', width: 22 }
+      ]
+    },
+    {
+      id: 'ex-trg-19', topic: 'trg', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Çok Tablolu VIEW Üzerinde INSTEAD OF UPDATE',
+      prompt: 'Ürün+Kategori birleşimli VIEW güncellendiğinde fiyatı asıl <code>Urunler</code> tablosunda güncelleyin.',
+      template: `CREATE OR ALTER TRIGGER dbo.trg_vwUrun_Update
+ON dbo.vw_UrunDetay
+{{b1}}
+AS
+BEGIN
+    SET NOCOUNT ON;
+    {{b2}} u SET u.BirimFiyat = i.BirimFiyat
+    FROM dbo.Urunler u
+    INNER JOIN {{b3}} i ON u.UrunID = i.UrunID;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'INSTEAD OF UPDATE', accept: ['INSTEAD OF UPDATE'], hint: 'VIEW üzerinde izin verilen tek UPDATE trigger türü.', explain: 'SQL Server VIEW üzerinde `AFTER` trigger desteklemez; `INSTEAD OF UPDATE` gerekir.', width: 20 },
+        { id: 'b2', answer: 'UPDATE', accept: ['UPDATE'], hint: 'Asıl fiziksel tabloyu günceller.', explain: 'Güncelleme doğrudan `dbo.Urunler` üzerinde çalıştırılır.', width: 9 },
+        { id: 'b3', answer: 'INSERTED', accept: ['INSERTED'], hint: 'Yeni fiyatı tutan sanal tablo.', explain: 'Yeni `BirimFiyat` değerleri `INSERTED` tablosundadır.', width: 11 }
+      ]
+    },
+    {
+      id: 'ex-trg-20', topic: 'trg', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Aynı Transaction Bütünlüğü — Log Tablosu Geri Alma',
+      prompt: 'Fiyat değişimini loglayıp fiyat 50000\'i aşarsa hem logu hem güncellemeyi geri alan bloğu tamamlayın.',
+      template: `CREATE OR ALTER TRIGGER dbo.trg_LogVeSinir
+ON dbo.Urunler
+AFTER UPDATE
+AS
+BEGIN
+    INSERT INTO dbo.UrunFiyatLog
+        (UrunID, EskiFiyat, YeniFiyat, DegistirenKullanici)
+    SELECT i.UrunID, d.BirimFiyat, i.BirimFiyat, SUSER_SNAME()
+    FROM INSERTED i INNER JOIN {{b1}} d ON i.UrunID = d.UrunID;
+
+    IF {{b2}} (SELECT 1 FROM INSERTED WHERE BirimFiyat > 100000)
+        {{b3}}; -- Hem UPDATE hem log kaydı birlikte geri alınır!
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'DELETED', accept: ['DELETED'], hint: 'Eski fiyatı tutan tablo.', explain: '`d.BirimFiyat` eski değeri `DELETED` tablosundan gelir.', width: 10 },
+        { id: 'b2', answer: 'EXISTS', accept: ['EXISTS'], hint: 'Limit aşan satır var mı?', explain: '`IF EXISTS` sınır ihlalini tespit eder.', width: 9 },
+        { id: 'b3', answer: 'ROLLBACK TRANSACTION', accept: ['ROLLBACK TRANSACTION', 'ROLLBACK TRAN', 'ROLLBACK'], hint: 'Hem ana sorguyu hem trigger logunu iptal eder.', explain: 'Trigger ana DML ile aynı transaction içindedir; log da geri alınır.', width: 22 }
+      ]
+    },
+
+    // ---------------- TRANSACTION EXTRA (ex-trn-1 .. ex-trn-20) ----------------
+    {
+      id: 'ex-trn-1', topic: 'trn', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Sipariş + Detay Atomik Kayıt (Ya Hep Ya Hiç)',
+      prompt: 'Sipariş başlığı ve detayı tek transaction içinde ekleyip hata olursa ikisini birden geri alın.',
+      template: `BEGIN TRY
+    {{b1}};
+    INSERT INTO dbo.Siparisler (MusteriID, KargoUcreti) VALUES (1, 49.90);
+    DECLARE @Sid INT = {{b2}};
+    INSERT INTO dbo.SiparisDetay (SiparisID, UrunID, Adet, BirimFiyat)
+    VALUES (@Sid, 1, 2, 45000.00);
+    {{b3}};
+END TRY
+BEGIN CATCH
+    IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
+    THROW;
+END CATCH;`,
+      blanks: [
+        { id: 'b1', answer: 'BEGIN TRANSACTION', accept: ['BEGIN TRANSACTION', 'BEGIN TRAN'], hint: 'Atomik işlemi başlatır.', explain: 'Başlık ve detayın yarım kalmaması için `BEGIN TRANSACTION` açılır.', width: 20 },
+        { id: 'b2', answer: 'SCOPE_IDENTITY()', accept: ['SCOPE_IDENTITY()'], hint: 'Eklenen SiparisID değerini alır.', explain: 'Detay satırı için yeni `SiparisID` `SCOPE_IDENTITY()` ile alınır.', width: 19 },
+        { id: 'b3', answer: 'COMMIT TRANSACTION', accept: ['COMMIT TRANSACTION', 'COMMIT TRAN', 'COMMIT'], hint: 'İki ekleme de başarılıysa onaylar.', explain: '`COMMIT TRANSACTION` her iki kaydı tek seferde kalıcı yapar.', width: 21 }
+      ]
+    },
+    {
+      id: 'ex-trn-2', topic: 'trn', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Uncommittable Transaction (XACT_STATE() = -1)',
+      prompt: 'Ölümcül hata sonrası <code>COMMIT</code> yapılamayan transaction durumunu kontrol edin.',
+      template: `BEGIN CATCH
+    IF {{b1}} = {{b2}}
+    BEGIN
+        PRINT N'Ölümcül hata! Yalnızca ROLLBACK yapılabilir.';
+        {{b3}};
+    END;
+END CATCH;`,
+      blanks: [
+        { id: 'b1', answer: 'XACT_STATE()', accept: ['XACT_STATE()'], hint: 'Transaction sağlığını döndüren fonksiyon.', explain: '`XACT_STATE()` `1`, `-1` veya `0` değerlerini döndürür.', width: 15 },
+        { id: 'b2', answer: '-1', accept: ['-1'], hint: 'Uncommittable durum değeri.', explain: '`-1` durumunda `COMMIT` yasaktır; yalnızca `ROLLBACK` izinlidir.', width: 5 },
+        { id: 'b3', answer: 'ROLLBACK TRANSACTION', accept: ['ROLLBACK TRANSACTION', 'ROLLBACK TRAN', 'ROLLBACK'], hint: 'Bozulmuş işlemi kapatıp geri alır.', explain: '`ROLLBACK TRANSACTION` askıda kalan kilidi ve değişikliği temizler.', width: 22 }
+      ]
+    },
+    {
+      id: 'ex-trn-3', topic: 'trn', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Koşullu COMMIT (XACT_STATE() = 1)',
+      prompt: '<code>CATCH</code> bloğunda işlem hâlâ commit edilebilir durumdaysa onaylayan kontrolü doldurun.',
+      template: `BEGIN CATCH
+    IF {{b1}} = {{b2}}
+        {{b3}};
+    ELSE IF XACT_STATE() = -1
+        ROLLBACK TRANSACTION;
+END CATCH;`,
+      blanks: [
+        { id: 'b1', answer: 'XACT_STATE()', accept: ['XACT_STATE()'], hint: 'Transaction durum fonksiyonu.', explain: '`XACT_STATE()` işlemin commit edilebilir olup olmadığını bildirir.', width: 15 },
+        { id: 'b2', answer: '1', accept: ['1'], hint: 'Sağlıklı ve commit edilebilir değer.', explain: '`XACT_STATE() = 1` işlemin hâlâ geçerli olduğunu gösterir.', width: 4 },
+        { id: 'b3', answer: 'COMMIT TRANSACTION', accept: ['COMMIT TRANSACTION', 'COMMIT TRAN', 'COMMIT'], hint: 'Sağlıklı işlemi onaylar.', explain: 'Bazı hafif hatalarda iş kuralı gerektiriyorsa `COMMIT TRANSACTION` çağrılabilir.', width: 21 }
+      ]
+    },
+    {
+      id: 'ex-trn-4', topic: 'trn', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'READ COMMITTED (SQL Server Varsayılan İzolasyonu)',
+      prompt: 'Dirty Read\'i engelleyen SQL Server varsayılan izolasyon seviyesini ayarlayın.',
+      template: `-- Yalnızca COMMIT edilmiş veriyi okur (Dirty Read ENGELLENİR):
+SET TRANSACTION {{b1}} {{b2}} {{b3}};
+SELECT MusteriID, Bakiye FROM dbo.Musteriler;`,
+      blanks: [
+        { id: 'b1', answer: 'ISOLATION', accept: ['ISOLATION'], hint: 'İzolasyon ayarı kelimesi.', explain: 'Sözdizimi: `SET TRANSACTION ISOLATION LEVEL ...`.', width: 12 },
+        { id: 'b2', answer: 'LEVEL', accept: ['LEVEL'], hint: 'Seviye belirten kelime.', explain: 'Seviye adı `LEVEL` kelimesinden sonra yazılır.', width: 8 },
+        { id: 'b3', answer: 'READ COMMITTED', accept: ['READ COMMITTED'], hint: 'SQL Server varsayılan seviyesi.', explain: '`READ COMMITTED` onaylanmamış ara verilerin okunmasını engeller.', width: 17 }
+      ]
+    },
+    {
+      id: 'ex-trn-5', topic: 'trn', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'REPEATABLE READ (Non-Repeatable Read Önleme)',
+      prompt: 'Aynı transaction içinde iki kez okunan satırın arada değişmesini engelleyen seviyeyi doldurun.',
+      template: `SET TRANSACTION ISOLATION LEVEL {{b1}};
+{{b2}};
+    SELECT Bakiye FROM dbo.Musteriler WHERE MusteriID = 1;
+    -- Okunan satır COMMIT olana kadar başka işlemce değiştirilemez!
+    SELECT Bakiye FROM dbo.Musteriler WHERE MusteriID = 1;
+{{b3}};`,
+      blanks: [
+        { id: 'b1', answer: 'REPEATABLE READ', accept: ['REPEATABLE READ'], hint: 'Okunan satırları işlem sonuna dek kilitleyen seviye.', explain: '`REPEATABLE READ` Shared kilitleri COMMIT\'e kadar tutarak Non-Repeatable Read\'i önler.', width: 18 },
+        { id: 'b2', answer: 'BEGIN TRANSACTION', accept: ['BEGIN TRANSACTION', 'BEGIN TRAN'], hint: 'İşlemi başlatır.', explain: 'Kilit kapsamı transaction süresince geçerlidir.', width: 20 },
+        { id: 'b3', answer: 'COMMIT TRANSACTION', accept: ['COMMIT TRANSACTION', 'COMMIT TRAN', 'COMMIT'], hint: 'Kilitleri bırakıp işlemi onaylar.', explain: '`COMMIT TRANSACTION` ile paylaşımlı kilitler serbest bırakılır.', width: 21 }
+      ]
+    },
+    {
+      id: 'ex-trn-6', topic: 'trn', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'SERIALIZABLE (Phantom Read Önleme)',
+      prompt: 'Aralık kilidiyle yeni satır eklenmesini (Phantom Read) dahi engelleyen en katı seviyeyi yazın.',
+      template: `SET TRANSACTION ISOLATION LEVEL {{b1}};
+BEGIN TRANSACTION;
+    SELECT COUNT(*) FROM dbo.Urunler WHERE BirimFiyat > 10000;
+    -- İşlem bitene kadar bu aralığa yeni ürün eklenemez!
+{{b2}};`,
+      blanks: [
+        { id: 'b1', answer: 'SERIALIZABLE', accept: ['SERIALIZABLE'], hint: 'En katı SQL izolasyon seviyesi.', explain: '`SERIALIZABLE` range lock kullanarak Phantom Read\'i önler ama eşzamanlılığı düşürür.', width: 15 },
+        { id: 'b2', answer: 'COMMIT TRANSACTION', accept: ['COMMIT TRANSACTION', 'COMMIT TRAN', 'COMMIT'], hint: 'Aralık kilitlerini serbest bırakır.', explain: 'İşlem `COMMIT TRANSACTION` ile bitince kilit kalkar.', width: 21 }
+      ]
+    },
+    {
+      id: 'ex-trn-7', topic: 'trn', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'SNAPSHOT İzolasyonu (Okuyucu Yazıcıyı Bloklamaz)',
+      prompt: 'Satır sürümleme (TempDB row versioning) ile bloklamasız okuma sağlayan seviyeyi açın.',
+      template: `-- Veritabanında snapshot izolasyonunu etkinleştir ve oturumda kullan:
+ALTER DATABASE FinalTekrarDB SET ALLOW_SNAPSHOT_ISOLATION {{b1}};
+SET TRANSACTION ISOLATION LEVEL {{b2}};`,
+      blanks: [
+        { id: 'b1', answer: 'ON', accept: ['ON'], hint: 'Özelliği aktif eden değer.', explain: 'SNAPSHOT kullanmadan önce DB düzeyinde `ON` yapılmalıdır.', width: 5 },
+        { id: 'b2', answer: 'SNAPSHOT', accept: ['SNAPSHOT'], hint: 'Row versioning tabanlı izolasyon seviyesi.', explain: '`SNAPSHOT` kilit almadan işlemin başladığı andaki tutarlı sürümü okur.', width: 11 }
+      ]
+    },
+    {
+      id: 'ex-trn-8', topic: 'trn', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'SET LOCK_TIMEOUT ile Kilit Bekleme Süresi Sınırı',
+      prompt: 'Kilitli satırda sonsuza kadar beklemek yerine 5 saniye sonra hata (1222) döndürmeyi ayarlayın.',
+      template: `-- 5000 ms (5 saniye) kilit bekleme zaman aşımı:
+SET {{b1}} {{b2}};
+SELECT Bakiye FROM dbo.Musteriler WHERE MusteriID = 1;`,
+      blanks: [
+        { id: 'b1', answer: 'LOCK_TIMEOUT', accept: ['LOCK_TIMEOUT'], hint: 'Kilit zaman aşımı SET ayarı.', explain: '`SET LOCK_TIMEOUT ms;` uzun kilitlenmelerde uygulamanın donmasını önler.', width: 15 },
+        { id: 'b2', answer: '5000', accept: ['5000'], hint: '5 saniyenin milisaniye karşılığı.', explain: 'Değer milisaniye cinsinden girilir (`5000` = 5 saniye).', width: 7 }
+      ]
+    },
+    {
+      id: 'ex-trn-9', topic: 'trn', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'UPDLOCK + ROWLOCK ile Güvenli Stok Düşümü',
+      prompt: 'Aynı anda iki müşterinin son 1 ürünü satın almasını (oversell) önleyen kilidi doldurun.',
+      template: `BEGIN TRANSACTION;
+    DECLARE @Stok INT;
+    SELECT @Stok = StokMiktari
+    FROM dbo.Urunler WITH ({{b1}}, {{b2}})
+    WHERE UrunID = 1;
+
+    IF @Stok < 1
+        {{b3}} 51010, N'Stok tükendi!', 1;
+    UPDATE dbo.Urunler SET StokMiktari = StokMiktari - 1 WHERE UrunID = 1;
+COMMIT TRANSACTION;`,
+      blanks: [
+        { id: 'b1', answer: 'UPDLOCK', accept: ['UPDLOCK'], hint: 'Güncelleme niyetli okuma kilidi.', explain: '`UPDLOCK` iki oturumun aynı stoğu okuyup çakışmasını önler.', width: 10 },
+        { id: 'b2', answer: 'ROWLOCK', accept: ['ROWLOCK'], hint: 'Sadece ilgili satırı kilitler.', explain: '`ROWLOCK` tüm tablo yerine yalnızca `UrunID = 1` satırını kilitler.', width: 10 },
+        { id: 'b3', answer: 'THROW', accept: ['THROW'], hint: '51010 özel hatası fırlatır.', explain: 'Stok kalmadıysa `THROW` ile işlem iptale yönlendirilir.', width: 8 }
+      ]
+    },
+    {
+      id: 'ex-trn-10', topic: 'trn', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'HOLDLOCK ve TABLOCKX Kilit İpuçları',
+      prompt: 'Tüm tabloyu exclusive kilitleyip veya Serializable aralığını tutup işlem yapan ipuçlarını doldurun.',
+      template: `-- Transaction sonuna kadar aralık/shared kilit tut (SERIALIZABLE gibi):
+SELECT * FROM dbo.Urunler WITH ({{b1}}) WHERE KategoriID = 1;
+
+-- Tüm tabloyu yazma için özel (exclusive) kilitle:
+SELECT * FROM dbo.Kategoriler WITH ({{b2}});`,
+      blanks: [
+        { id: 'b1', answer: 'HOLDLOCK', accept: ['HOLDLOCK'], hint: 'SERIALIZABLE eşdeğeri kilit ipucu.', explain: '`HOLDLOCK` kilitleri transaction bitene kadar bırakmaz.', width: 11 },
+        { id: 'b2', answer: 'TABLOCKX', accept: ['TABLOCKX'], hint: 'Tablo düzeyinde Exclusive (X) kilidi.', explain: '`TABLOCKX` başka oturumların tabloya erişimini işlem bitene kadar kapatır.', width: 11 }
+      ]
+    },
+    {
+      id: 'ex-trn-11', topic: 'trn', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'İki Aşamalı Savepoint ile Kısmi Geri Alma',
+      prompt: 'İkinci noktadan sonrasını geri alıp ilk iki adımı koruyarak onaylayın.',
+      template: `BEGIN TRANSACTION;
+    INSERT INTO dbo.Kategoriler (KategoriAdi) VALUES (N'Kat A');
+    {{b1}} SP1;
+    INSERT INTO dbo.Kategoriler (KategoriAdi) VALUES (N'Kat B');
+    SAVE TRANSACTION SP2;
+    INSERT INTO dbo.Kategoriler (KategoriAdi) VALUES (N'Kat C');
+    {{b2}} SP2; -- Sadece 'Kat C' geri alınır
+{{b3}}; -- 'Kat A' ve 'Kat B' kalıcı olur`,
+      blanks: [
+        { id: 'b1', answer: 'SAVE TRANSACTION', accept: ['SAVE TRANSACTION', 'SAVE TRAN'], hint: 'İlk kayıt noktasını oluşturur.', explain: '`SAVE TRANSACTION SP1;` kısmi rollback noktası koyar.', width: 19 },
+        { id: 'b2', answer: 'ROLLBACK TRANSACTION', accept: ['ROLLBACK TRANSACTION', 'ROLLBACK TRAN', 'ROLLBACK'], hint: 'Sadece SP2 sonrasını iptal eder.', explain: '`ROLLBACK TRANSACTION SP2;` `Kat A` ve `Kat B`\'ye dokunmaz.', width: 22 },
+        { id: 'b3', answer: 'COMMIT TRANSACTION', accept: ['COMMIT TRANSACTION', 'COMMIT TRAN', 'COMMIT'], hint: 'Kalanları onaylar.', explain: '`COMMIT TRANSACTION` kalan iki kaydı kalıcı yapar.', width: 21 }
+      ]
+    },
+    {
+      id: 'ex-trn-12', topic: 'trn', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: '3 Seviyeli İç İçe Transaction Sayacı (@@TRANCOUNT)',
+      prompt: 'Her adımda <code>@@TRANCOUNT</code> değerinin kaç olduğunu yorum satırlarında doldurun.',
+      template: `BEGIN TRANSACTION;            -- @@TRANCOUNT = 1
+    BEGIN TRANSACTION;        -- @@TRANCOUNT = {{b1}}
+        BEGIN TRANSACTION;    -- @@TRANCOUNT = {{b2}}
+        COMMIT TRANSACTION;   -- @@TRANCOUNT = 2
+    COMMIT TRANSACTION;       -- @@TRANCOUNT = {{b3}}
+COMMIT TRANSACTION;           -- @@TRANCOUNT = {{b4}} (şimdi kalıcı!)`,
+      blanks: [
+        { id: 'b1', answer: '2', accept: ['2'], hint: '1\'den sonra +1.', explain: 'İkinci `BEGIN TRANSACTION` sayacı `2` yapar.', width: 4 },
+        { id: 'b2', answer: '3', accept: ['3'], hint: '2\'den sonra +1.', explain: 'Üçüncü `BEGIN TRANSACTION` sayacı `3` yapar.', width: 4 },
+        { id: 'b3', answer: '1', accept: ['1'], hint: '2\'den 1 düştü.', explain: 'Sadece en dıştaki `COMMIT` veriyi diske mühürler.', width: 4 },
+        { id: 'b4', answer: '0', accept: ['0'], hint: 'Tüm transaction\'lar kapandı.', explain: 'Sayaç `0` olduğunda değişiklik `.ldf` ile kalıcı hale gelir.', width: 4 }
+      ]
+    },
+    {
+      id: 'ex-trn-13', topic: 'trn', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'SET IMPLICIT_TRANSACTIONS Modu',
+      prompt: 'Her DML\'in otomatik yeni transaction açtığı modu başlatıp işlem sonunda kapatın.',
+      template: `SET {{b1}} ON;
+UPDATE dbo.Urunler SET BirimFiyat = BirimFiyat + 100 WHERE UrunID = 1;
+-- Bu modda elle onay verilmezse değişiklik kalıcı olmaz!
+{{b2}};
+SET IMPLICIT_TRANSACTIONS {{b3}};`,
+      blanks: [
+        { id: 'b1', answer: 'IMPLICIT_TRANSACTIONS', accept: ['IMPLICIT_TRANSACTIONS'], hint: 'Örtük transaction modu ayarı.', explain: '`IMPLICIT_TRANSACTIONS ON` her DML\'de otomatik transaction başlatır.', width: 24 },
+        { id: 'b2', answer: 'COMMIT TRANSACTION', accept: ['COMMIT TRANSACTION', 'COMMIT TRAN', 'COMMIT'], hint: 'Değişikliği onaylar.', explain: 'Açılan örtük transaction `COMMIT` veya `ROLLBACK` ile kapanmalıdır.', width: 21 },
+        { id: 'b3', answer: 'OFF', accept: ['OFF'], hint: 'Normal autocommit moduna dön.', explain: '`OFF` yapınca SQL Server varsayılan autocommit davranışına döner.', width: 6 }
+      ]
+    },
+    {
+      id: 'ex-trn-14', topic: 'trn', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'XACT_ABORT ON ile CHECK İhlali Yönetimi',
+      prompt: '<code>CHECK (Bakiye &gt;= 0)</code> hatasında transaction\'ı güvenle geri alan bloğu doldurun.',
+      template: `{{b1}};
+BEGIN TRY
+    BEGIN TRANSACTION;
+    UPDATE dbo.Musteriler SET Bakiye = -500 WHERE MusteriID = 1;
+    COMMIT TRANSACTION;
+END TRY
+BEGIN CATCH
+    IF {{b2}} <> 0
+        {{b3}};
+    THROW;
+END CATCH;`,
+      blanks: [
+        { id: 'b1', answer: 'SET XACT_ABORT ON', accept: ['SET XACT_ABORT ON'], hint: 'Hata anında otomatik rollback güvenliği.', explain: '`SET XACT_ABORT ON` işlemi açık bırakmadan rollback\'e zorlar.', width: 20 },
+        { id: 'b2', answer: 'XACT_STATE()', accept: ['XACT_STATE()'], hint: 'Error 3903 önleyen durum kontrolü.', explain: '`XACT_STATE() <> 0` açık/uncommittable transaction olduğunu doğrular.', width: 15 },
+        { id: 'b3', answer: 'ROLLBACK TRANSACTION', accept: ['ROLLBACK TRANSACTION', 'ROLLBACK TRAN', 'ROLLBACK'], hint: 'Başarısız işlemi geri alır.', explain: '`ROLLBACK TRANSACTION` kısıt ihlalini temizler.', width: 22 }
+      ]
+    },
+    {
+      id: 'ex-trn-15', topic: 'trn', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Deadlock (1205) Yakalayıp Yeniden Deneme (Retry)',
+      prompt: 'Deadlock kurbanı olunduğunda <code>WHILE</code> döngüsüyle en fazla 3 kez tekrar deneyin.',
+      template: `DECLARE @Deneme INT = 0;
+{{b1}} @Deneme < 3
+BEGIN
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        UPDATE dbo.Musteriler SET Bakiye = Bakiye + 10 WHERE MusteriID = 1;
+        COMMIT TRANSACTION;
+        {{b2}}; -- Başarılıysa döngüden çık
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
+        IF ERROR_NUMBER() = {{b3}}
+            SET @Deneme = @Deneme + 1;
+        ELSE
+            THROW;
+    END CATCH;
+END;`,
+      blanks: [
+        { id: 'b1', answer: 'WHILE', accept: ['WHILE'], hint: 'Yeniden deneme döngüsü.', explain: 'Deadlock geçicidir; `WHILE` ile yeniden deneme standart kalıptır.', width: 8 },
+        { id: 'b2', answer: 'BREAK', accept: ['BREAK'], hint: 'Başarı durumunda döngüden çıkar.', explain: '`COMMIT` başarılıysa `BREAK;` ile tekrar deneme durdurulur.', width: 8 },
+        { id: 'b3', answer: '1205', accept: ['1205'], hint: 'SQL Server Deadlock hata kodu.', explain: 'Deadlock hatasının numarası `1205`\'tir.', width: 7 }
+      ]
+    },
+    {
+      id: 'ex-trn-16', topic: 'trn', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Toplu Fiyat Güncelleme + Log Atomik İşlem',
+      prompt: 'Hem fiyat güncellemesi hem log eklemesinin birlikte onaylanmasını sağlayan bloğu tamamlayın.',
+      template: `BEGIN TRY
+    {{b1}};
+    INSERT INTO dbo.UrunFiyatLog
+        (UrunID, EskiFiyat, YeniFiyat, DegistirenKullanici)
+    SELECT UrunID, BirimFiyat, BirimFiyat * 1.10, SUSER_SNAME()
+    FROM dbo.Urunler WHERE KategoriID = 1;
+
+    UPDATE dbo.Urunler SET BirimFiyat = BirimFiyat * 1.10
+    WHERE KategoriID = 1;
+    {{b2}};
+END TRY
+BEGIN CATCH
+    IF {{b3}} <> 0 ROLLBACK TRANSACTION;
+    THROW;
+END CATCH;`,
+      blanks: [
+        { id: 'b1', answer: 'BEGIN TRANSACTION', accept: ['BEGIN TRANSACTION', 'BEGIN TRAN'], hint: 'İki adımı tek bütün yapar.', explain: 'Log ve güncellemenin tutarlılığı için `BEGIN TRANSACTION` gerekir.', width: 20 },
+        { id: 'b2', answer: 'COMMIT TRANSACTION', accept: ['COMMIT TRANSACTION', 'COMMIT TRAN', 'COMMIT'], hint: 'İkisi de başarılıysa onaylar.', explain: '`COMMIT TRANSACTION` iki değişikliği birlikte mühürler.', width: 21 },
+        { id: 'b3', answer: 'XACT_STATE()', accept: ['XACT_STATE()'], hint: 'Açık işlem kontrol fonksiyonu.', explain: '`XACT_STATE() <> 0` güvenli rollback için şarttır.', width: 15 }
+      ]
+    },
+    {
+      id: 'ex-trn-17', topic: 'trn', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: '3 Tablolu Atomik Sipariş İptali + Bakiye + Stok',
+      prompt: 'Sipariş iptali, müşteri bakiye iadesi ve stok iadesini tek transaction içinde birleştirin.',
+      template: `BEGIN TRY
+    {{b1}};
+    UPDATE dbo.Siparisler SET Durum = N'İptal' WHERE SiparisID = 1;
+    UPDATE dbo.Musteriler SET Bakiye = Bakiye + 1000 WHERE MusteriID = 1;
+    UPDATE dbo.Urunler SET StokMiktari = StokMiktari + 1 WHERE UrunID = 1;
+    {{b2}};
+END TRY
+BEGIN CATCH
+    IF XACT_STATE() <> 0 {{b3}};
+    THROW;
+END CATCH;`,
+      blanks: [
+        { id: 'b1', answer: 'BEGIN TRANSACTION', accept: ['BEGIN TRANSACTION', 'BEGIN TRAN'], hint: 'Üç güncellemeyi tek transaction\'a alır.', explain: 'Biri başarısız olursa diğer ikisinin de iptal olması için şarttır.', width: 20 },
+        { id: 'b2', answer: 'COMMIT TRANSACTION', accept: ['COMMIT TRANSACTION', 'COMMIT TRAN', 'COMMIT'], hint: 'Üç adım da başarılıysa onaylar.', explain: '`COMMIT TRANSACTION` üç tablodaki değişikliği kalıcı yapar.', width: 21 },
+        { id: 'b3', answer: 'ROLLBACK TRANSACTION', accept: ['ROLLBACK TRANSACTION', 'ROLLBACK TRAN', 'ROLLBACK'], hint: 'Üçünü birden geri alır.', explain: '`ROLLBACK TRANSACTION` yarım iptal oluşmasını önler.', width: 22 }
+      ]
+    },
+    {
+      id: 'ex-trn-18', topic: 'trn', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Açık Transaction ve Aktif Kilitleri İzleme',
+      prompt: 'Unutulmuş en eski açık transaction\'ı ve aktif kilit listesini görüntüleyen komutları tamamlayın.',
+      template: `-- Veritabanındaki en eski açık transaction bilgisini göster:
+{{b1}} {{b2}} ('FinalTekrarDB');
+
+-- Şu an tutulan aktif kilitleri listele:
+SELECT request_session_id, resource_type, request_mode
+FROM {{b3}};`,
+      blanks: [
+        { id: 'b1', answer: 'DBCC', accept: ['DBCC'], hint: 'Veritabanı konsol/tanı komutu öneki.', explain: '`DBCC OPENTRAN` en eski açık işlemi raporlar.', width: 7 },
+        { id: 'b2', answer: 'OPENTRAN', accept: ['OPENTRAN'], hint: 'Açık kalan transaction\'ı bulan komut.', explain: '`DBCC OPENTRAN` unutulan açık transaction teşhisinde kullanılır.', width: 11 },
+        { id: 'b3', answer: 'sys.dm_tran_locks', accept: ['sys.dm_tran_locks'], hint: 'Aktif kilit DMV görünümü.', explain: '`sys.dm_tran_locks` o anki S/X/U kilitlerini ve oturum ID\'lerini verir.', width: 20 }
+      ]
+    },
+    {
+      id: 'ex-trn-19', topic: 'trn', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: 'Kuyruk İşlemede Kilitli Satırı Atla — WITH (READPAST)',
+      prompt: 'Başka bir transaction\'ın kilitlediği satırlarda beklemeden sadece serbest satırları okuyan ipucunu yazın.',
+      template: `-- Kilitli satırları beklemeden atla (sipariş kuyruk işleme deseni):
+SELECT TOP (1) SiparisID, Durum
+FROM dbo.Siparisler WITH ({{b1}}, {{b2}})
+WHERE Durum = N'Bekliyor';`,
+      blanks: [
+        { id: 'b1', answer: 'UPDLOCK', accept: ['UPDLOCK'], hint: 'Seçilen satırı bu worker için ayırır.', explain: '`UPDLOCK` başka worker\'ın aynı işi almasını önler.', width: 10 },
+        { id: 'b2', answer: 'READPAST', accept: ['READPAST'], hint: 'Kilitli satırları atlayıp geçer.', explain: '`READPAST` bekleme/bloklanma olmadan sadece kilitlenmemiş satırları okur.', width: 11 }
+      ]
+    },
+    {
+      id: 'ex-trn-20', topic: 'trn', diff: 'med', diffLabel: 'Orta', mode: 'sql',
+      title: '@@TRANCOUNT > 0 vs. XACT_STATE() <> 0',
+      prompt: 'Standart güvenli şablonda açık/bozulmuş işlem kontrolünü tamamlayın.',
+      template: `BEGIN CATCH
+    -- @@TRANCOUNT yalnızca sayı verir; XACT_STATE() sağlıklı/bozuk ayırır!
+    IF {{b1}} <> 0
+        {{b2}};
+    {{b3}}; -- Hatayı üst katmana aynen ilet
+END CATCH;`,
+      blanks: [
+        { id: 'b1', answer: 'XACT_STATE()', accept: ['XACT_STATE()'], hint: '1, -1 veya 0 döndüren durum fonksiyonu.', explain: '`XACT_STATE()` hem açık mı hem de commit edilebilir mi bilgisini birlikte verir.', width: 15 },
+        { id: 'b2', answer: 'ROLLBACK TRANSACTION', accept: ['ROLLBACK TRANSACTION', 'ROLLBACK TRAN', 'ROLLBACK'], hint: 'İşlemi güvenle geri alır.', explain: '`ROLLBACK TRANSACTION` açık veya uncommittable işlemi temizler.', width: 22 },
+        { id: 'b3', answer: 'THROW', accept: ['THROW'], hint: 'Orijinal hatayı aynen yeniden fırlatır.', explain: 'Parametresiz `THROW;` hatanın yutulmasını engeller.', width: 8 }
+      ]
+    }
+  ];
+
+  // Rich explanation dictionary for upgraded "Cevapları Göster" panel
+  const CONCEPT_DETAILS = {
+    'create or alter procedure': { ne: 'SQL Server 2016+ ile gelen tek komutlu tanımdır; prosedür yoksa oluşturur, varsa yetkileri (permissions) koruyarak gövdesini günceller.', dikkat: '`DROP + CREATE` yaparsan eski izinler silinir; mümkünse hep `CREATE OR ALTER` kullan.' },
+    'create procedure': { ne: 'Veritabanına kalıcı olarak saklı yordam (SP) kaydeder; ilk çalıştırmada Execution Plan derlenip önbelleğe alınır.', dikkat: 'İsimlerde `sp_` yerine `usp_` kullan; `sp_` önce `master` veritabanını arar.' },
+    'set nocount on': { ne: 'Her `INSERT`, `UPDATE`, `DELETE` sonrasında istemciye dönen `"(X rows affected)"` TDS bilgi paketini bastırır.', dikkat: 'Büyük döngülerde ve ADO.NET/ORM çağrılarında ciddi ağ ve CPU tasarrufu sağlar.' },
+    'exec': { ne: 'Saklı yordamı çalıştırmak için kullanılan komuttur (`EXECUTE` ile birebir aynıdır).', dikkat: 'Stored Procedure `SELECT` veya `WHERE` içinde kullanılamaz; `EXEC` ile çağrılır.' },
+    'output': { ne: 'Bir saklı yordamdan çağıran tarafa birden çok değer döndürmek için kullanılan çift yönlü parametre belirtecidir.', dikkat: '`OUTPUT` hem prosedür tanımında hem de `EXEC` çağrısında yazılmazsa değişken `NULL` kalır.' },
+    '= null': { ne: 'Parametreye varsayılan `NULL` değeri atayarak onu opsiyonel (isteğe bağlı) hale getirir.', dikkat: 'Gönderilmeyen parametre `NULL` olur; `WHERE` içinde `(@P IS NULL OR Kolon = @P)` deseniyle eşleştir.' },
+    'is null': { ne: 'SQL\'de bir değerin bilinmeyen/boş (`NULL`) olup olmadığını kontrol eden tek geçerli operatördür.', dikkat: '`= NULL` her zaman `UNKNOWN` döner ve satır getirmez; daima `IS NULL` veya `IS NOT NULL` kullan.' },
+    'if exists': { ne: 'Alt sorgu en az 1 satır döndürüyorsa `TRUE` olur; ilk satırı bulduğu anda aramayı durdurur (kısa devre).', dikkat: 'İçeride `SELECT *` yerine `SELECT 1` yazmak hem daha okunaklı hem de iyi alışkanlıktır.' },
+    'if not exists': { ne: 'Alt sorgu hiç satır döndürmüyorsa `TRUE` olur; eksik kayıt veya FK kontrolü için idealdir.', dikkat: 'Kayıt zaten yoksa `THROW` ile net hata fırlatarak tutarsızlığı erken engellersin.' },
+    'scope_identity()': { ne: 'Yalnızca mevcut oturum ve mevcut kapsam (scope) içinde üretilen son `IDENTITY` değerini döndürür.', dikkat: '`@@IDENTITY` tetikleyicilerin eklediği başka tablonun ID\'sini döndürebilir; daima `SCOPE_IDENTITY()` kullan.' },
+    'begin try': { ne: 'Çalışma zamanı hatalarını yakalamak üzere korunan kod bloğunu başlatır.', dikkat: '`END TRY` hemen ardından boşluksuz `BEGIN CATCH` gelmelidir.' },
+    'end try': { ne: 'Korunan `TRY` bloğunu kapatır ve doğrudan `BEGIN CATCH` bloğuna bağlanır.', dikkat: '`TRY` ve `CATCH` arasına başka SQL komutu yazılamaz.' },
+    'begin catch': { ne: '`TRY` bloğunda seviye 11–19 arası bir hata oluştuğunda akışın otomatik atladığı bloktur.', dikkat: 'İçeride `ERROR_NUMBER()`, `ERROR_MESSAGE()`, `XACT_STATE()` ve `THROW;` kullanılabilir.' },
+    'end catch': { ne: 'Hata yakalama bloğunu kapatır.', dikkat: 'CATCH bloğu içinde `ROLLBACK` yapmadan önce `IF XACT_STATE() <> 0` kontrolü yap.' },
+    'throw': { ne: '3 parametreli (`THROW 50101, N\'Mesaj\', 1;`) özel hata üretir; parametresiz (`THROW;`) yakalanan orijinal hatayı yukarı iletir.', dikkat: 'Özel hata numarası en az `50000` olmalıdır. Parametresiz `THROW;` sadece `CATCH` içinde geçerlidir.' },
+    'raiserror': { ne: 'Hata mesajı, önem derecesi (`16` kullanıcı hatası) ve state (`1`) ile uyarı/hata üreten klasik T-SQL komutudur.', dikkat: '`RAISERROR` tek başına transaction\'ı geri almaz; trigger\'da arkasından `ROLLBACK TRANSACTION;` yaz.' },
+    'create or alter function': { ne: 'Kullanıcı tanımlı fonksiyon (UDF) oluşturur veya mevcut olanı izinleri kaybetmeden günceller.', dikkat: 'UDF içinde `INSERT/UPDATE/DELETE`, `TRY...CATCH` ve Transaction kesinlikle yasaktır.' },
+    'create function': { ne: 'Veritabanına salt okunur yeni bir Scalar veya Table-Valued UDF kaydeder.', dikkat: 'Scalar fonksiyon çağırırken şema öneki (`dbo.fn_Ad`) zorunludur.' },
+    'returns': { ne: 'Fonksiyon başlığında dönüş veri tipini (`DECIMAL`, `INT`) veya tablo değişkenini (`@Rapor TABLE`) bildirir.', dikkat: 'Başlıkta çoğul `RETURNS`, gövde içinde tekil `RETURN` yazılır.' },
+    'returns table': { ne: 'Inline Table-Valued Function (ITVF) tanımında sütun listesi yazılmadan tablo döneceğini bildirir.', dikkat: 'Inline TVF\'de `BEGIN...END` kullanılmaz; tek `RETURN (SELECT ...)` yazılır.' },
+    'return': { ne: 'Scalar UDF\'de değeri, Inline TVF\'de sorguyu, MSTVF\'de boş dönüşü, SP\'de tamsayı durum kodunu döndürür.', dikkat: 'Multi-Statement TVF sonunda tablo adı yazılmadan sadece `RETURN;` yazılır.' },
+    'inline tvf': { ne: 'Tek bir `RETURN (SELECT ...)` içeren ve Query Optimizer tarafından ana sorguya gömülen (inline edilen) en hızlı TVF türüdür.', dikkat: 'Büyük tablolarda istatistik ve indeks kullanabildiği için MSTVF yerine daima Inline TVF seç.' },
+    'multi-statement tvf': { ne: '`BEGIN...END` içinde bir `@Tablo` değişkenini birden fazla adımla doldurup döndüren fonksiyon türüdür.', dikkat: 'Tablo değişkeninde istatistik tutulmadığından büyük tablolarda kötü Execution Plan üretebilir.' },
+    'clustered index': { ne: 'Tablodaki satırların disk üzerindeki fiziksel sıralamasını belirleyen B-Tree dizinidir.', dikkat: 'Tablo başına en fazla `1` adet olabilir; yoksa tablo `Heap` (Yığın) yapısındadır.' },
+    'clustered index seek': { ne: 'Clustered B-Tree üzerinden anahtarla doğrudan hedef satıra inilip tüm sütunların tek adımda alınmasıdır.', dikkat: 'Key Lookup gerektirmez; SQL Server\'daki en hızlı erişim şeklidir.' },
+    'nonclustered': { ne: 'Asıl veriden ayrı tutulan, yaprağında anahtar + Row Locator barındıran B-Tree dizinidir.', dikkat: 'İstenen diğer sütunlar indekste yoksa pahalı `Key Lookup` (Random I/O) oluşur.' },
+    'create nonclustered index': { ne: 'Tablo üzerinde ikincil bir B-Tree arama dizini oluşturur; `INCLUDE` veya `WHERE` (Filtered) eklenebilir.', dikkat: 'İndeks adı ile tablo adı arasına `ON` yazmayı unutma.' },
+    'include': { ne: 'Ek sütunları B-Tree arama ağacının üst düğümlerine sokmadan yalnızca yaprak (Leaf) seviyesine ekler.', dikkat: 'Covering Index kurarak `Key Lookup` maliyetini sıfırlar ve disk/CPU yükünü düşürür.' },
+    'unique': { ne: 'İndeks veya kısıt kapsamındaki değerlerin (belirtilmediyse tek NULL dahil) tekrarlanmasını engeller.', dikkat: 'Çoklu NULL izni için `CREATE UNIQUE NONCLUSTERED INDEX ... WHERE Kolon IS NOT NULL` kullan.' },
+    'fillfactor': { ne: 'İndeks oluşturulurken/rebuild edilirken her 8 KB sayfanın yüzde kaçının doldurulacağını belirler.', dikkat: '`FILLFACTOR = 80` yeni kayıtlar için %20 boşluk bırakır ve Page Split\'i azaltır.' },
+    'reorganize': { ne: 'Hafif parçalanmış (`%5–%30`) indeksin yaprak sayfalarını çevrimiçi ve düşük kaynakla yeniden sıralar.', dikkat: 'Ağır parçalanmada (`%30+`) veya `DISABLE` edilmiş indekste yeterli değildir; `REBUILD` gerekir.' },
+    'rebuild': { ne: 'İndeksi sıfırdan yeniden inşa eder, istatistikleri günceller ve `DISABLE` edilen indeksi tekrar aktif eder.', dikkat: 'ETL / toplu veri yüklemesi sonrası tek seferde `REBUILD` yapmak yüklemeyi kat kat hızlandırır.' },
+    'disable': { ne: 'İndeksi silmeden devre dışı bırakır; sorgular artık o indeksi kullanamaz.', dikkat: 'Tekrar açmak için `ENABLE` değil `ALTER INDEX ... REBUILD;` komutu kullanılır.' },
+    'sp_helpindex': { ne: 'Belirtilen tablodaki tüm indeksleri, türlerini ve kapsadıkları kolonları listeleyen sistem saklı yordamıdır.', dikkat: 'Daha detaylı metadata (`is_disabled`, `fill_factor`) için `sys.indexes` kataloğu sorgulanır.' },
+    'sys.indexes': { ne: 'Veritabanındaki tüm indekslerin teknik özelliklerini tutan sistem katalog görünümüdür.', dikkat: '`object_id = OBJECT_ID(\'dbo.Tablo\') AND name IS NOT NULL` ile Heap satırı elenir.' },
+    'drop index': { ne: 'Belirtilen indeksi tablodan kalıcı olarak kaldırır.', dikkat: 'Sözdiziminde tablo adını belirtmek zorunludur: `DROP INDEX IX_Ad ON dbo.Tablo;`.' },
+    'set statistics io on': { ne: 'Sorgu çalıştığında RAM\'den (`logical reads`) ve diskten (`physical reads`) okunan 8 KB page sayısını yazar.', dikkat: 'Optimizasyonda temel metrik `logical reads` sayısını düşürmektir.' },
+    'set statistics time on': { ne: 'Sorgunun ayrıştırma/derleme ve gerçek CPU/geçen süresini milisaniye olarak raporlar.', dikkat: 'Test bittiğinde gereksiz çıktı olmaması için `OFF` ile kapatılır.' },
+    'logical reads': { ne: 'Sorgunun Buffer Pool (RAM) üzerinden okuduğu toplam 8 KB veri sayfası sayısıdır.', dikkat: 'İyi bir Covering Index yüzlerce/binlerce `logical reads` değerini tek hanelere indirebilir.' },
+    'index seek': { ne: 'B-Tree fihristi kullanılarak aranan anahtar değere doğrudan atlandığını gösterir.', dikkat: 'Bileşik indekste en soldaki ilk kolon filtrede yoksa `Index Seek` yerine `Index Scan` olur.' },
+    'index scan': { ne: 'İndeks ağacındaki tüm yaprak sayfaların baştan sona tarandığını gösterir.', dikkat: 'En Sol Kolon Kuralı ihlali veya `YEAR(Tarih)` gibi SARGable olmayan filtreler Scan\'e zorlar.' },
+    'key lookup': { ne: 'Non-Clustered Index satırı bulduktan sonra eksik sütunları almak için ana tabloya yapılan ikinci sıçramadır.', dikkat: 'Sorgudaki eksik sütunları indekse `INCLUDE (...)` olarak ekleyip sıfırlayabilirsin.' },
+    'heap': { ne: 'Üzerinde `Clustered Index` bulunmayan, satırların sırasız tutulduğu tablo yapısıdır.', dikkat: 'Heap tablolarda tüm veri okumaları `Table Scan` olarak gerçekleşir.' },
+    'table scan': { ne: 'Clustered Index\'i olmayan (Heap) bir tablonun tüm sayfalarının baştan sona okunmasıdır.', dikkat: 'Büyük tablolarda yüksek I/O üretir; genelde PK/Clustered Index eksikliğinin işaretidir.' },
+    'primary key': { ne: 'Her satırı benzersiz tanımlayan, NULL kabul etmeyen anahtar kısıtıdır.', dikkat: 'Aksi belirtilmedikçe otomatik olarak `Clustered Index` oluşturur.' },
+    'foreign key': { ne: 'İki tablo arasında ilişkisel bütünlüğü sağlayan yabancı anahtar kısıtıdır.', dikkat: 'SQL Server FK kolonlarına otomatik indeks **kurmaz**; JOIN hızı için elle eklersin.' },
+    'inserted': { ne: 'Trigger içinde `INSERT` ve `UPDATE` sonrasında eklenen/güncel **yeni** satırları tutan RAM tablosudur.', dikkat: '`DELETE` olayında `INSERTED` tablosu tamamen boştur.' },
+    'deleted': { ne: 'Trigger içinde `DELETE` ve `UPDATE` öncesindeki silinen/eski satırları tutan RAM tablosudur.', dikkat: '`INSERT` olayında `DELETED` boştur. SQL Server\'da `UPDATED` adında tablo yoktur.' },
+    'after insert': { ne: 'Kayıt tabloya eklendikten hemen sonra, aynı transaction içinde çalışır (`FOR INSERT` ile aynıdır).', dikkat: 'Kural ihlalinde `ROLLBACK TRANSACTION` ana INSERT dahil her şeyi geri alır.' },
+    'after update': { ne: 'Güncelleme tamamlandıktan sonra çalışır; `DELETED` (eski) ve `INSERTED` (yeni) birlikte doludur.', dikkat: 'Yalnızca ilgili kolon değiştiğinde log tutmak için `IF UPDATE(Kolon)` ve `<>` kullan.' },
+    'after delete': { ne: 'Satır tablodan silindikten sonra çalışır; silinen değerler `DELETED` tablosunda bulunur.', dikkat: 'Stok iadesi veya silme engelleme (`ROLLBACK`) için idealdir.' },
+    'instead of delete': { ne: 'Asıl `DELETE` komutunu hiç çalıştırmaz (baypas eder); onun yerine kendi gövdesini yürütür.', dikkat: 'Soft-Delete (`AktifMi = 0`) için kullanılır; test sonrası kapatmayı unutma.' },
+    'instead of insert': { ne: 'Asıl `INSERT` komutunu baypas eder; özellikle çok tablolu `VIEW` eklemelerinde zorunludur.', dikkat: 'SQL Server `VIEW` üzerinde `AFTER` trigger oluşturulmasına izin vermez.' },
+    'instead of': { ne: 'Asıl DML işlemini iptal edip yerine kendi kodunu çalıştıran trigger türüdür.', dikkat: 'Çok tablolu `VIEW` üzerine yalnızca `INSTEAD OF` trigger tanımlanabilir.' },
+    'update(birimfiyat)': { ne: 'Sadece `UPDATE` komutunda `BirimFiyat` kolonunun hedeflenip hedeflenmediğini kontrol eder.', dikkat: 'Değer gerçekten değişti mi görmek için ayrıca `WHERE i.BirimFiyat <> d.BirimFiyat` ekle.' },
+    'suser_sname()': { ne: 'Bağlantıyı açan SQL/Windows kullanıcısının oturum adını döndürür.', dikkat: 'Audit Log tablolarında değişikliği kimin yaptığını kaydetmek için standart fonksiyondur.' },
+    'disable trigger': { ne: 'Trigger\'ı silmeden geçici olarak devre dışı bırakır.', dikkat: 'Toplu bakım veya `INSTEAD OF DELETE` testinden sonra tekrar `ENABLE TRIGGER` yap.' },
+    'enable trigger': { ne: 'Devre dışı bırakılmış trigger\'ı yeniden aktif hale getirir.', dikkat: '`ALL ON dbo.Tablo` ile tablodaki tüm trigger\'lar tek seferde açılabilir.' },
+    'drop trigger': { ne: 'Tetikleyiciyi veritabanından kalıcı olarak siler.', dikkat: '`IF EXISTS` eklersen trigger zaten yoksa hata vermez.' },
+    'sys.triggers': { ne: 'Veritabanındaki tüm DML ve DDL trigger\'larını listeleyen sistem görünümüdür.', dikkat: 'Tablo trigger\'larını süzmek için `WHERE parent_id > 0` yazılır (`0` = DB düzeyi).' },
+    'begin transaction': { ne: 'Atomik bir işlem (transaction) başlatır; `COMMIT` gelene kadar değişiklikler geçicidir.', dikkat: 'Açılan her transaction mutlaka `COMMIT` veya `ROLLBACK` ile kapatılmalıdır.' },
+    'commit transaction': { ne: 'Yapılan değişiklikleri `.ldf` (Write-Ahead Log) aracılığıyla kalıcı hale getirir.', dikkat: 'İç içe (Nested) transaction\'da içteki `COMMIT` sadece `@@TRANCOUNT` sayacını 1 azaltır.' },
+    'rollback transaction': { ne: 'İşlem içindeki tüm değişiklikleri (tetikleyici dahil) hiç yapılmamış gibi geri alır.', dikkat: 'CATCH bloğunda açık transaction yoksa Error 3903 verir; önce `IF XACT_STATE() <> 0` kontrol et.' },
+    'save transaction': { ne: 'Açık bir transaction içinde kısmi geri dönüş noktası (Savepoint) oluşturur.', dikkat: '`ROLLBACK TRAN Nokta1;` dış işlemi kapatmadan sadece Nokta1 sonrasını geri alır.' },
+    'set xact_abort on': { ne: 'Çalışma zamanı hatasında SQL Server\'ın transaction\'ı otomatik olarak `ROLLBACK` edilebilir duruma/iptale zorlar.', dikkat: 'Özellikle para transferi gibi kritik işlemlerde `SET NOCOUNT ON;` ile birlikte başa yazılır.' },
+    'xact_state()': { ne: 'Mevcut transaction durumunu döndürür: `1` aktif/commit edilebilir, `-1` ölümcül hata (yalnızca rollback), `0` açık tran yok.', dikkat: 'CATCH içinde `IF XACT_STATE() <> 0` kontrolü `Error 3903` hatasını kesin olarak önler.' },
+    '@@trancount': { ne: 'Geçerli oturumdaki açık iç içe transaction sayısını döndürür.', dikkat: 'Her `BEGIN TRAN` +1 artırır, her `COMMIT` -1 azaltır, dıştaki `ROLLBACK` doğrudan `0` yapar.' },
+    '@@rowcount': { ne: 'Bir önceki T-SQL cümlesinin etkilediği veya döndürdüğü satır sayısını verir.', dikkat: 'Araya başka bir komut (`PRINT`, `SET`) girerse `@@ROWCOUNT` sıfırlanır; hemen sonra oku!' },
+    'read uncommitted': { ne: 'En gevşek izolasyon seviyesidir; paylaşımlı okuma kilidi almaz ve henüz onaylanmamış veriyi okuyabilir.', dikkat: 'Dirty Read (kirli okuma) riski nedeniyle finansal/muhasebe raporlarında kullanılmaz.' },
+    'with (nolock)': { ne: 'Tablo düzeyinde `READ UNCOMMITTED` davranışı vererek kilitleri yok sayar.', dikkat: 'Hızlı görünür ama geri alınabilecek (hiç var olmamış) satırları okuma riski taşır.' },
+    'updlock, rowlock': { ne: 'Satır düzeyinde güncelleme niyetli kilit alır; iki işlemin aynı bakiyeyi okuyup birbirini ezmesini önler.', dikkat: 'Deadlock riskini azaltmak için tüm transferlerde satırları artan ID sırasıyla kilitle.' },
+    'updlock': { ne: 'Okuma sırasında satırı güncelleme aşamasına kadar ayırarak Race Condition oluşmasını engeller.', dikkat: '`SELECT` içinde `WITH (UPDLOCK, ROWLOCK)` şeklinde kullanılır.' },
+    'shared': { ne: 'Okuma (SELECT) sırasında alınan kilit türüdür (`S`); başka okumalarla uyumludur.', dikkat: 'Yazma kilidi (`Exclusive / X`) ile çakışır.' },
+    'exclusive': { ne: 'Yazma (`INSERT/UPDATE/DELETE`) sırasında alınan özel kilittir (`X`).', dikkat: 'İşlem `COMMIT`/`ROLLBACK` olana kadar başka işlemlerin aynı satırı değiştirmesini engeller.' },
+    'dirty read': { ne: 'Başka bir transaction\'ın henüz `COMMIT` etmediği geçici veriyi okumaktır.', dikkat: 'İlk işlem `ROLLBACK` yaparsa okunan veri hiç var olmamış sayılır.' },
+    '1205': { ne: 'İki işlemin ters sırayla birbirinin kilidini beklemesi sonucu SQL Server\'ın kurban işleme verdiği Deadlock hata kodudur.', dikkat: 'Tüm işlemlerde kaynakları sabit artan ID sırasıyla kilitleyerek önlenir.' },
+    'group by': { ne: 'Aynı değere sahip satırları özetlemek (toplam, sayı, ortalama) için gruplar.', dikkat: 'Toplu trigger işlemlerinde aynı `UrunID` birden çok satırda gelirse `GROUP BY UrunID` şarttır.' },
+    'left join': { ne: 'Sol tablodaki tüm satırları (sağda eşleşme olmasa bile NULL ile) sonuçta korur.', dikkat: 'Siparişi olmayan müşterileri veya ürünü olmayan kategorileri kaybetmemek için gerekir.' },
+    'inner join': { ne: 'Yalnızca iki tabloda da eşleşen satırları birleştirir.', dikkat: 'Join kolonları (FK) üzerinde indeks yoksa büyük tablolarda performans düşer.' },
+    'cross': { ne: '`CROSS APPLY` operatörüyle bir TVF\'yi dış tablonun her satırı için çağırıp yalnızca eşleşenleri getirir.', dikkat: 'Eşleşmeyen dış satırları da korumak için `OUTER APPLY` kullanılır.' },
+    'outer': { ne: '`OUTER APPLY` ile TVF sonuç döndürmese bile dış tablonun satırlarını NULL ile korur.', dikkat: '`LEFT JOIN` mantığının fonksiyonlara uygulanmış halidir.' },
+    'apply': { ne: 'Dış tablonun sütununu bir Table-Valued Function parametresine satır bazlı geçirmeyi sağlar.', dikkat: 'Standart `JOIN` sağdaki fonksiyona dış tablo sütunu geçiremez; `APPLY` gerekir.' },
+    'schemabinding': { ne: 'Fonksiyon/View tanımını başvurduğu tablo ve kolon şemasına kilitler.', dikkat: 'Bağlı kolonların yanlışlıkla değiştirilmesini/silinmesini önler ve optimizasyon sağlar.' },
+    'offset': { ne: 'Sayfalama sorgusunda ilk N satırı atlar (`OFFSET N ROWS`).', dikkat: 'Kullanabilmek için sorguda mutlaka `ORDER BY` bulunmalıdır.' },
+    'fetch': { ne: '`OFFSET` ile satır atlandıktan sonra sonraki M satırı getirir (`FETCH NEXT M ROWS ONLY`).', dikkat: 'Modern T-SQL sayfalama standardıdır.' }
+  };
+
+  function getConceptDetail(blank) {
+    if (blank.detail && typeof blank.detail === 'object') return blank.detail;
+    const key = normalizeAnswer(blank.answer);
+    if (CONCEPT_DETAILS[key]) return CONCEPT_DETAILS[key];
+    if (key.startsWith('create or alter trigger')) {
+      return { ne: 'Bağlı olduğu tabloda DML olayı gerçekleştiğinde otomatik çalışan tetikleyiciyi oluşturur veya günceller.', dikkat: 'Trigger `EXEC` ile çağrılmaz ve satır başına değil komut (statement) başına 1 kez çalışır.' };
+    }
+    if (key.startsWith('insert into @')) {
+      return { ne: 'Multi-Statement TVF içinde tanımlanan yerel tablo değişkenini satırlarla doldurur.', dikkat: 'Tablo değişkeni gerçek bir disk tablosu değildir; bu yüzden UDF içinde izin verilen tek `INSERT` türüdür.' };
+    }
+    if (key.startsWith('dbo.fn_')) {
+      return { ne: 'Kullanıcı tanımlı Scalar veya Table-Valued fonksiyonu şema önekiyle (`dbo.`) birlikte çağırır.', dikkat: 'Scalar fonksiyonlarda `dbo.` önekini unutursan SQL Server fonksiyonu tanımaz.' };
+    }
+    if (key.startsWith('alter table')) {
+      return { ne: 'Mevcut tablonun yapısını (kısıt ekleme/kaldırma, kolon değiştirme) güncelleyen DDL komutudur.', dikkat: '`ADD CONSTRAINT ... UNIQUE` arka planda otomatik Unique Non-Clustered Index kurar.' };
+    }
+    if (key === 'begin') {
+      return { ne: 'Bir prosedür, fonksiyon, trigger veya `IF`/`WHILE` bloğunun gövdesini başlatır.', dikkat: 'Her `BEGIN` mutlaka eşleşen bir `END` ile kapatılmalıdır.' };
+    }
+    if (key === 'update') {
+      return { ne: 'Tablodaki mevcut kayıtların kolon değerlerini değiştiren DML komutudur.', dikkat: '`WHERE` koşulu unutulursa tablodaki tüm satırlar güncellenir.' };
+    }
+    if (key === 'delete') {
+      return { ne: 'Tablodan satır silen DML komutudur; silinen satırlar trigger\'da `DELETED` tablosuna düşer.', dikkat: '`INSTEAD OF DELETE` varsa fiziksel silme yerine trigger gövdesi çalışır.' };
+    }
+    if (key === 'where') {
+      return { ne: 'Sorgunun veya DML komutunun hangi satırlar üzerinde çalışacağını filtreler.', dikkat: 'İndeks kullanımını bozmamak için `WHERE` kolonunu fonksiyon (`YEAR()`) içine alma.' };
+    }
+    if (key === 'order by') {
+      return { ne: 'Sonuç kümesini belirtilen sütuna göre artan (`ASC`) veya azalan (`DESC`) sıralar.', dikkat: 'Covering Index sıralı kolonu zaten içeriyorsa ekstra `Sort` maliyeti oluşmaz.' };
+    }
+    if (key === 'on') {
+      return { ne: 'İndeks/trigger tanımında veya `JOIN` koşulunda hedef tablo ve eşleşme kuralını bağlar.', dikkat: 'Özellikle `CREATE INDEX IX ON Tablo (...)` ve `DROP INDEX IX ON Tablo;` içinde unutulmaz.' };
+    }
+    if (key === 'case') {
+      return { ne: 'SQL sorgusu veya değişken ataması içinde `if/else` mantığıyla koşullu değer üretir.', dikkat: 'Her `CASE` bloğu mutlaka `END` ile kapatılır.' };
+    }
+    if (key === 'atomicity' || key === 'consistency' || key === 'isolation' || key === 'durability') {
+      return { ne: 'ACID ilkeleri, veritabanı işlemlerinin güvenilir ve hataya dayanıklı olmasını garanti eden 4 temel özelliktir.', dikkat: 'Durability SQL Server\'da `.ldf` Transaction Log dosyası sayesinde sağlanır.' };
+    }
+    return {
+      ne: 'Bu T-SQL öğesi sorgunun doğru çalışması, veri bütünlüğü veya performans açısından gereken standart anahtar sözcüktür.',
+      dikkat: 'Aynı kalıbı kendi cümlelerinle kağıda bir kez yazarak sınav öncesinde pekiştirebilirsin.'
+    };
+  }
+
+  const ALL_QUESTIONS = [...QUESTIONS, ...EXTRA_QUESTIONS];
   const TOPIC_MAP = Object.fromEntries(TOPICS.map(t => [t.id, t]));
-  const QUESTION_MAP = Object.fromEntries(QUESTIONS.map(q => [q.id, q]));
+  const QUESTION_MAP = Object.fromEntries(ALL_QUESTIONS.map(q => [q.id, q]));
 
   let state = loadState();
   let lastFocusedBeforeModal = null;
@@ -3823,9 +5867,9 @@ END;`,
       readLessons: {},
       topicSubView: {},
       topicDiff: {},
-      mixOrder: shuffleArray(QUESTIONS.map(q => q.id)),
-      mixOnlyWeak: false,
-      mixDiff: 'all',
+      extraTopic: 'sp',
+      extraOnlyWeak: false,
+      extraShuffled: null,
       activeTab: 'sp'
     };
   }
@@ -3851,7 +5895,8 @@ END;`,
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== 'object') return defaultState();
-      const base = defaultState();
+      const validExtraTopics = ['sp', 'udf', 'idx', 'trg', 'trn', 'all'];
+      const rawTab = parsed.activeTab === 'mix' ? 'extra' : parsed.activeTab;
       const loaded = {
         values: migrated
           ? filterReplacedCardEntries(parsed.values)
@@ -3862,12 +5907,12 @@ END;`,
         readLessons: (parsed.readLessons && typeof parsed.readLessons === 'object') ? parsed.readLessons : {},
         topicSubView: (parsed.topicSubView && typeof parsed.topicSubView === 'object') ? parsed.topicSubView : {},
         topicDiff: (parsed.topicDiff && typeof parsed.topicDiff === 'object') ? parsed.topicDiff : {},
-        mixOrder: Array.isArray(parsed.mixOrder) && parsed.mixOrder.length === QUESTIONS.length
-          ? parsed.mixOrder.filter(id => QUESTION_MAP[id])
-          : base.mixOrder,
-        mixOnlyWeak: Boolean(parsed.mixOnlyWeak),
-        mixDiff: ['all', 'easy', 'med', 'hard'].includes(parsed.mixDiff) ? parsed.mixDiff : 'all',
-        activeTab: (parsed.activeTab === 'mix' || TOPIC_MAP[parsed.activeTab]) ? parsed.activeTab : 'sp'
+        extraTopic: validExtraTopics.includes(parsed.extraTopic) ? parsed.extraTopic : 'sp',
+        extraOnlyWeak: Boolean(parsed.extraOnlyWeak),
+        extraShuffled: Array.isArray(parsed.extraShuffled) && parsed.extraShuffled.length === EXTRA_QUESTIONS.length
+          ? parsed.extraShuffled.filter(id => QUESTION_MAP[id])
+          : null,
+        activeTab: (rawTab === 'extra' || TOPIC_MAP[rawTab]) ? rawTab : 'sp'
       };
       if (migrated) localStorage.setItem(STORAGE_KEY, JSON.stringify(loaded));
       return loaded;
@@ -3908,15 +5953,48 @@ END;`,
     });
   }
 
+  function updateExtraPillCounts() {
+    ['sp', 'udf', 'idx', 'trg', 'trn', 'all'].forEach(key => {
+      const pill = document.querySelector(`.diff-pill[data-extra-key="${key}"]`);
+      if (!pill) return;
+      const items = key === 'all' ? EXTRA_QUESTIONS : EXTRA_QUESTIONS.filter(q => q.topic === key);
+      const doneCount = items.filter(q => !isQuestionWeak(q)).length;
+      const countEl = pill.querySelector('.diff-count');
+      if (countEl) {
+        countEl.textContent = `${doneCount}/${items.length}`;
+        countEl.classList.toggle('done', doneCount === items.length && items.length > 0);
+      }
+    });
+  }
+
+  function getOrderedExtraQuestions() {
+    if (Array.isArray(state.extraShuffled) && state.extraShuffled.length === EXTRA_QUESTIONS.length) {
+      return state.extraShuffled.map(id => QUESTION_MAP[id]).filter(Boolean);
+    }
+    return EXTRA_QUESTIONS;
+  }
+
   function getNextQuestionInfo(currentQ) {
-    if (state.activeTab === 'mix') {
-      const ordered = state.mixOrder.map(id => QUESTION_MAP[id]).filter(Boolean);
-      let visible = ordered;
-      if (state.mixDiff !== 'all') visible = visible.filter(q => q.diff === state.mixDiff);
-      if (state.mixOnlyWeak) visible = visible.filter(q => q.id === currentQ.id || isQuestionWeak(q));
+    if (state.activeTab === 'extra') {
+      const ordered = getOrderedExtraQuestions();
+      const topicOrder = ['sp', 'udf', 'idx', 'trg', 'trn'];
+      const activeExtraTopic = state.extraTopic || 'sp';
+      let visible = activeExtraTopic === 'all' ? ordered : ordered.filter(q => q.topic === activeExtraTopic);
+      if (state.extraOnlyWeak) visible = visible.filter(q => q.id === currentQ.id || isQuestionWeak(q));
       const idx = visible.findIndex(q => q.id === currentQ.id);
       if (idx >= 0 && idx < visible.length - 1) {
-        return { nextQ: visible[idx + 1], switchDiff: null };
+        return { nextQ: visible[idx + 1], switchDiff: null, switchExtraTopic: null };
+      }
+      if (activeExtraTopic !== 'all') {
+        const tIdx = topicOrder.indexOf(activeExtraTopic);
+        if (tIdx >= 0 && tIdx < topicOrder.length - 1) {
+          const nextTopic = topicOrder[tIdx + 1];
+          let nextItems = ordered.filter(q => q.topic === nextTopic);
+          if (state.extraOnlyWeak) nextItems = nextItems.filter(isQuestionWeak);
+          if (nextItems.length > 0) {
+            return { nextQ: nextItems[0], switchDiff: null, switchExtraTopic: nextTopic };
+          }
+        }
       }
       return null;
     }
@@ -3927,7 +6005,7 @@ END;`,
     if (activeDiff === 'all') {
       const idx = topicQuestions.findIndex(q => q.id === currentQ.id);
       if (idx >= 0 && idx < topicQuestions.length - 1) {
-        return { nextQ: topicQuestions[idx + 1], switchDiff: null };
+        return { nextQ: topicQuestions[idx + 1], switchDiff: null, switchExtraTopic: null };
       }
       return null;
     }
@@ -3935,14 +6013,14 @@ END;`,
     const sameDiff = topicQuestions.filter(q => q.diff === activeDiff);
     const idx = sameDiff.findIndex(q => q.id === currentQ.id);
     if (idx >= 0 && idx < sameDiff.length - 1) {
-      return { nextQ: sameDiff[idx + 1], switchDiff: null };
+      return { nextQ: sameDiff[idx + 1], switchDiff: null, switchExtraTopic: null };
     }
     const dIdx = diffOrder.indexOf(activeDiff);
     if (dIdx >= 0 && dIdx < diffOrder.length - 1) {
       const nextDiff = diffOrder[dIdx + 1];
       const nextItems = topicQuestions.filter(q => q.diff === nextDiff);
       if (nextItems.length > 0) {
-        return { nextQ: nextItems[0], switchDiff: nextDiff };
+        return { nextQ: nextItems[0], switchDiff: nextDiff, switchExtraTopic: null };
       }
     }
     return null;
@@ -3957,7 +6035,11 @@ END;`,
     openCardIds.delete(currentQId);
     openCardIds.add(info.nextQ.id);
 
-    if (info.switchDiff && state.activeTab !== 'mix') {
+    if (info.switchExtraTopic && state.activeTab === 'extra') {
+      state.extraTopic = info.switchExtraTopic;
+      saveState();
+      renderActiveView();
+    } else if (info.switchDiff && state.activeTab !== 'extra') {
       state.topicDiff[currentQ.topic] = info.switchDiff;
       saveState();
       renderActiveView();
@@ -4064,10 +6146,22 @@ END;`,
     return { total, correct };
   }
 
+  function getExtraStats() {
+    let total = 0;
+    let correct = 0;
+    for (const q of EXTRA_QUESTIONS) {
+      for (const b of q.blanks) {
+        total++;
+        if (state.status[bKey(q.id, b.id)] === 'correct') correct++;
+      }
+    }
+    return { total, correct };
+  }
+
   function getGlobalStats() {
     let total = 0;
     let correct = 0;
-    for (const q of QUESTIONS) {
+    for (const q of ALL_QUESTIONS) {
       for (const b of q.blanks) {
         total++;
         if (state.status[bKey(q.id, b.id)] === 'correct') correct++;
@@ -4102,10 +6196,10 @@ END;`,
     const pills = document.querySelectorAll('[data-tab-pill]');
     pills.forEach(pill => {
       const id = pill.getAttribute('data-tab-pill');
-      if (id === 'mix') {
-        const weakCount = QUESTIONS.filter(isQuestionWeak).length;
-        pill.textContent = weakCount === 0 ? '✓' : `${weakCount}`;
-        pill.classList.toggle('done', weakCount === 0);
+      if (id === 'extra') {
+        const es = getExtraStats();
+        pill.textContent = `${es.correct}/${es.total}`;
+        pill.classList.toggle('done', es.correct === es.total && es.total > 0);
       } else {
         const st = getTopicStats(id);
         pill.textContent = `${st.correct}/${st.total}`;
@@ -4139,24 +6233,24 @@ END;`,
       frag.appendChild(btn);
     }
 
-    const mixBtn = document.createElement('button');
-    mixBtn.type = 'button';
-    mixBtn.className = 'tab-btn';
-    mixBtn.setAttribute('role', 'tab');
-    mixBtn.setAttribute('aria-selected', String(state.activeTab === 'mix'));
-    mixBtn.dataset.tabId = 'mix';
+    const extraBtn = document.createElement('button');
+    extraBtn.type = 'button';
+    extraBtn.className = 'tab-btn';
+    extraBtn.setAttribute('role', 'tab');
+    extraBtn.setAttribute('aria-selected', String(state.activeTab === 'extra'));
+    extraBtn.dataset.tabId = 'extra';
 
-    const mixLabel = document.createElement('span');
-    mixLabel.textContent = '6. Karma Sınav Modu';
-    mixBtn.appendChild(mixLabel);
+    const extraLabel = document.createElement('span');
+    extraLabel.textContent = '6. Ekstra Sorular';
+    extraBtn.appendChild(extraLabel);
 
-    const mixPill = document.createElement('span');
-    mixPill.className = 'tab-pill';
-    mixPill.dataset.tabPill = 'mix';
-    mixBtn.appendChild(mixPill);
+    const extraPill = document.createElement('span');
+    extraPill.className = 'tab-pill';
+    extraPill.dataset.tabPill = 'extra';
+    extraBtn.appendChild(extraPill);
 
-    mixBtn.addEventListener('click', () => switchTab('mix'));
-    frag.appendChild(mixBtn);
+    extraBtn.addEventListener('click', () => switchTab('extra'));
+    frag.appendChild(extraBtn);
 
     tabsBar.innerHTML = '';
     tabsBar.appendChild(frag);
@@ -4475,7 +6569,11 @@ END;`,
     'ISOLATION', 'LEVEL', 'READ', 'UNCOMMITTED', 'COMMITTED', 'REPEATABLE',
     'SERIALIZABLE', 'PRIMARY', 'FOREIGN', 'KEY', 'DEFAULT', 'IDENTITY',
     'UNION', 'ALL', 'TOP', 'LIKE', 'BETWEEN',
-    'SAVE', 'CONTINUE', 'BREAK', 'WHILE', 'VIEW'
+    'SAVE', 'CONTINUE', 'BREAK', 'WHILE', 'VIEW',
+    'OFFSET', 'FETCH', 'NEXT', 'ROWS', 'ONLY', 'APPLY', 'CROSS',
+    'ENCRYPTION', 'RECOMPILE', 'SCHEMABINDING', 'READPAST', 'HOLDLOCK',
+    'TABLOCKX', 'SNAPSHOT', 'LOCK_TIMEOUT', 'IMPLICIT_TRANSACTIONS',
+    'COLUMNSTORE', 'DBCC', 'OPENTRAN', 'CAST'
   ]);
   const SQL_TYPES = new Set([
     'INT', 'BIGINT', 'SMALLINT', 'TINYINT', 'BIT', 'DECIMAL', 'NUMERIC',
@@ -4483,8 +6581,10 @@ END;`,
   ]);
   const SQL_FUNCS = new Set([
     'SCOPE_IDENTITY', 'ISNULL', 'COALESCE', 'COUNT', 'SUM', 'AVG', 'MIN', 'MAX',
-    'DATEADD', 'GETDATE', 'LTRIM', 'RTRIM', 'NULLIF', 'YEAR', 'SUSER_SNAME',
-    'XACT_STATE', 'OBJECT_NAME', 'SP_HELPINDEX'
+    'DATEADD', 'DATEDIFF', 'GETDATE', 'LTRIM', 'RTRIM', 'NULLIF', 'YEAR',
+    'SUSER_SNAME', 'XACT_STATE', 'OBJECT_NAME', 'SP_HELPINDEX', 'SP_HELPTEXT',
+    'SP_HELPTRIGGER', 'SUBSTRING', 'CHARINDEX', 'LEN', 'ERROR_MESSAGE',
+    'ERROR_NUMBER', 'COLUMNS_UPDATED'
   ]);
 
   function tokenizeSqlChunk(text, startsInComment) {
@@ -4739,7 +6839,8 @@ END;`,
     saveState();
     updateCardScore(q);
     updateProgressUI();
-    if (state.activeTab !== 'mix') updateDiffPillCounts(q.topic);
+    if (state.activeTab === 'extra') updateExtraPillCounts();
+    else updateDiffPillCounts(q.topic);
 
     const fb = card.querySelector('.q-feedback');
     fb.classList.remove('hidden', 'ok', 'has-err', 'revealed');
@@ -4749,14 +6850,17 @@ END;`,
       const nextInfo = getNextQuestionInfo(q);
       if (nextInfo && nextInfo.nextQ) {
         const diffLabels = { easy: 'Kolay', med: 'Orta', hard: 'Zor' };
+        const topicShort = { sp: 'SP', udf: 'UDF', idx: 'Index', trg: 'Trigger', trn: 'Transaction' };
         const btnWrap = document.createElement('div');
         btnWrap.className = 'next-q-wrap';
         const nextBtn = document.createElement('button');
         nextBtn.type = 'button';
         nextBtn.className = 'btn btn-primary next-q-btn';
-        nextBtn.textContent = nextInfo.switchDiff
-          ? `Sonraki Seviye (${diffLabels[nextInfo.switchDiff]}) →`
-          : 'Sonraki Soru →';
+        nextBtn.textContent = nextInfo.switchExtraTopic
+          ? `Sonraki Konu (${topicShort[nextInfo.switchExtraTopic]}) →`
+          : (nextInfo.switchDiff
+            ? `Sonraki Seviye (${diffLabels[nextInfo.switchDiff]}) →`
+            : 'Sonraki Soru →');
         nextBtn.addEventListener('click', () => goToNextQuestion(q.id));
         btnWrap.appendChild(nextBtn);
         fb.appendChild(btnWrap);
@@ -4807,16 +6911,72 @@ END;`,
     saveState();
     updateCardScore(q);
     updateProgressUI();
+    if (state.activeTab === 'extra') updateExtraPillCounts();
+    else updateDiffPillCounts(q.topic);
 
     const fb = card.querySelector('.q-feedback');
     fb.classList.remove('hidden', 'ok', 'has-err', 'revealed');
     fb.classList.add('revealed');
-    let html = '<strong>Cevaplar gösterildi</strong> (kendin çözmek için Temizle\'ye basıp tekrar dene):<ul>';
+    fb.innerHTML = '';
+
+    const heading = document.createElement('div');
+    heading.innerHTML = '<strong>Detaylı Cevap Açıklamaları</strong> — her boşluğun amacı, alternatifi ve sınav uyarısı (kendin çözmek için Temizle\'ye basıp tekrar dene):';
+    fb.appendChild(heading);
+
+    const list = document.createElement('div');
+    list.className = 'reveal-list';
+
     q.blanks.forEach((b, bi) => {
-      html += `<li><strong>[${bi + 1}]</strong> <code>${escapeHtml(b.answer)}</code> — ${formatMiniCode(b.explain)}</li>`;
+      const item = document.createElement('div');
+      item.className = 'reveal-item';
+
+      const head = document.createElement('div');
+      head.className = 'reveal-item-head';
+
+      const idxEl = document.createElement('span');
+      idxEl.className = 'reveal-idx';
+      idxEl.textContent = `[${bi + 1}]`;
+      head.appendChild(idxEl);
+
+      const ansEl = document.createElement('span');
+      ansEl.className = 'reveal-ans';
+      ansEl.textContent = b.answer;
+      head.appendChild(ansEl);
+
+      const normAns = normalizeAnswer(b.answer);
+      const altList = (b.accept || []).filter(a => normalizeAnswer(a) !== normAns);
+      if (altList.length > 0) {
+        const synEl = document.createElement('span');
+        synEl.className = 'reveal-syn';
+        synEl.textContent = `Alternatif: ${altList.join(' / ')}`;
+        head.appendChild(synEl);
+      }
+
+      item.appendChild(head);
+
+      const why = document.createElement('div');
+      why.className = 'reveal-why';
+      why.innerHTML = `<strong>Bu soruda neden?</strong> ${formatMiniCode(b.explain)}`;
+      item.appendChild(why);
+
+      const detail = getConceptDetail(b);
+      if (detail && detail.ne) {
+        const detEl = document.createElement('div');
+        detEl.className = 'reveal-detail';
+        detEl.innerHTML = `<strong>Detay:</strong> ${formatMiniCode(detail.ne)}`;
+        item.appendChild(detEl);
+      }
+      if (detail && detail.dikkat) {
+        const pitEl = document.createElement('div');
+        pitEl.className = 'reveal-pitfall';
+        pitEl.innerHTML = `<strong>Dikkat / İpucu:</strong> ${formatMiniCode(detail.dikkat)}`;
+        item.appendChild(pitEl);
+      }
+
+      list.appendChild(item);
     });
-    html += '</ul>';
-    fb.innerHTML = html;
+
+    fb.appendChild(list);
   }
 
   function clearCard(q) {
@@ -4996,11 +7156,54 @@ END;`,
     const root = document.getElementById('viewRoot');
     const frag = document.createDocumentFragment();
 
-    if (state.activeTab === 'mix') {
+    if (state.activeTab === 'extra') {
       const intro = document.createElement('div');
       intro.className = 'topic-intro';
-      intro.innerHTML = '<div><h2>6. Karma Sınav Modu (50 Soru)</h2><div class="topic-meta">5 konunun tamamından karışık boşluk doldurma — zorluk seviyesine veya yanlışlarına göre filtrele.</div></div>';
+      const es = getExtraStats();
+      intro.innerHTML = `<div><h2>6. Ekstra Sorular (${EXTRA_QUESTIONS.length} Orta Seviye Soru)</h2><div class="topic-meta">Her konudan birbirinden farklı 20'şer T-SQL boşluk doldurma pratiği.</div></div><div class="topic-meta">Ekstra ilerleme: <strong>${es.correct}</strong> / ${es.total} boşluk doğru</div>`;
       frag.appendChild(intro);
+
+      const activeExtraTopic = ['sp', 'udf', 'idx', 'trg', 'trn', 'all'].includes(state.extraTopic)
+        ? state.extraTopic
+        : 'sp';
+
+      // Topic filter pills
+      const diffBar = document.createElement('div');
+      diffBar.className = 'diff-bar';
+
+      const diffTabs = document.createElement('div');
+      diffTabs.className = 'diff-tabs';
+      diffTabs.setAttribute('role', 'tablist');
+      diffTabs.setAttribute('aria-label', 'Ekstra sorular konu seçimi');
+
+      [
+        { key: 'sp', label: '1. SP', cls: 'all' },
+        { key: 'udf', label: '2. UDF', cls: 'all' },
+        { key: 'idx', label: '3. Index', cls: 'all' },
+        { key: 'trg', label: '4. Trigger', cls: 'all' },
+        { key: 'trn', label: '5. Transaction', cls: 'all' },
+        { key: 'all', label: 'Tümü', cls: 'med' }
+      ].forEach(item => {
+        const items = item.key === 'all'
+          ? EXTRA_QUESTIONS
+          : EXTRA_QUESTIONS.filter(q => q.topic === item.key);
+        const doneCount = items.filter(q => !isQuestionWeak(q)).length;
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = `diff-pill diff-${item.cls}` + (activeExtraTopic === item.key ? ' active' : '');
+        pill.dataset.extraKey = item.key;
+        pill.setAttribute('role', 'tab');
+        pill.setAttribute('aria-selected', String(activeExtraTopic === item.key));
+        pill.innerHTML = `<span>${item.label}</span><span class="diff-count ${doneCount === items.length && items.length > 0 ? 'done' : ''}">${doneCount}/${items.length}</span>`;
+        pill.addEventListener('click', () => {
+          state.extraTopic = item.key;
+          saveState();
+          renderActiveView();
+        });
+        diffTabs.appendChild(pill);
+      });
+      diffBar.appendChild(diffTabs);
+      frag.appendChild(diffBar);
 
       const toolbar = document.createElement('div');
       toolbar.className = 'mix-toolbar';
@@ -5011,43 +7214,34 @@ END;`,
       const shuffleBtn = document.createElement('button');
       shuffleBtn.type = 'button';
       shuffleBtn.className = 'btn btn-primary';
-      shuffleBtn.textContent = 'Karıştır (Yeni Deneme)';
+      shuffleBtn.textContent = 'Karıştır';
       shuffleBtn.addEventListener('click', () => {
-        state.mixOrder = shuffleArray(QUESTIONS.map(q => q.id));
+        state.extraShuffled = shuffleArray(EXTRA_QUESTIONS.map(q => q.id));
         saveState();
         renderActiveView();
       });
       controls.appendChild(shuffleBtn);
 
-      const diffSel = document.createElement('select');
-      diffSel.className = 'filter-select';
-      diffSel.setAttribute('aria-label', 'Zorluk filtresi');
-      [
-        ['all', 'Zorluk: Tümü (50)'],
-        ['easy', 'Sadece Kolay (20)'],
-        ['med', 'Sadece Orta (20)'],
-        ['hard', 'Sadece Zor (10)']
-      ].forEach(([val, lbl]) => {
-        const opt = document.createElement('option');
-        opt.value = val;
-        opt.textContent = lbl;
-        if (state.mixDiff === val) opt.selected = true;
-        diffSel.appendChild(opt);
-      });
-      diffSel.addEventListener('change', () => {
-        state.mixDiff = diffSel.value;
-        saveState();
-        renderActiveView();
-      });
-      controls.appendChild(diffSel);
+      if (state.extraShuffled) {
+        const unshuffleBtn = document.createElement('button');
+        unshuffleBtn.type = 'button';
+        unshuffleBtn.className = 'btn';
+        unshuffleBtn.textContent = 'Sırayı Sıfırla';
+        unshuffleBtn.addEventListener('click', () => {
+          state.extraShuffled = null;
+          saveState();
+          renderActiveView();
+        });
+        controls.appendChild(unshuffleBtn);
+      }
 
       const toggleLabel = document.createElement('label');
       toggleLabel.className = 'toggle-label';
       const cb = document.createElement('input');
       cb.type = 'checkbox';
-      cb.checked = state.mixOnlyWeak;
+      cb.checked = state.extraOnlyWeak;
       cb.addEventListener('change', () => {
-        state.mixOnlyWeak = cb.checked;
+        state.extraOnlyWeak = cb.checked;
         saveState();
         renderActiveView();
       });
@@ -5057,35 +7251,36 @@ END;`,
       toggleLabel.appendChild(toggleText);
       controls.appendChild(toggleLabel);
 
-      toolbar.appendChild(controls);
-
-      const weakCount = QUESTIONS.filter(isQuestionWeak).length;
-      const summary = document.createElement('div');
-      summary.className = 'topic-meta';
-      summary.textContent = `Tamamlanmayan kart: ${weakCount} / ${QUESTIONS.length}`;
-      toolbar.appendChild(summary);
-      frag.appendChild(toolbar);
-
-      const ordered = state.mixOrder.map(id => QUESTION_MAP[id]).filter(Boolean);
-      let filtered = ordered;
-      if (state.mixDiff !== 'all') filtered = filtered.filter(q => q.diff === state.mixDiff);
-      if (state.mixOnlyWeak) filtered = filtered.filter(isQuestionWeak);
+      const ordered = getOrderedExtraQuestions();
+      let filtered = activeExtraTopic === 'all'
+        ? ordered
+        : ordered.filter(q => q.topic === activeExtraTopic);
+      if (state.extraOnlyWeak) filtered = filtered.filter(isQuestionWeak);
 
       if (filtered.length > 0) {
         ensureDefaultOpenCard(filtered);
         controls.appendChild(createToggleAllButton(filtered));
       }
 
+      toolbar.appendChild(controls);
+
+      const weakCount = EXTRA_QUESTIONS.filter(isQuestionWeak).length;
+      const summary = document.createElement('div');
+      summary.className = 'topic-meta';
+      summary.textContent = `Kalan ekstra kart: ${weakCount} / ${EXTRA_QUESTIONS.length}`;
+      toolbar.appendChild(summary);
+      frag.appendChild(toolbar);
+
       if (filtered.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'empty-state';
-        empty.innerHTML = '<h3>Bu filtrede bekleyen soru kalmadı!</h3><p>Filtreleri kapatıp diğer sorulara geçebilir veya Sıfırla ile baştan prova yapabilirsin.</p>';
+        empty.innerHTML = '<h3>Bu filtrede bekleyen ekstra soru kalmadı!</h3><p>Başka bir konu seçebilir veya filtreyi kapatıp tekrar çözebilirsin.</p>';
         frag.appendChild(empty);
       } else {
         const list = document.createElement('div');
         list.className = 'cards-list';
         filtered.forEach((q, idx) => {
-          list.appendChild(buildQuestionCard(q, `K-${idx + 1}`, true, openCardIds.has(q.id)));
+          list.appendChild(buildQuestionCard(q, `E-${idx + 1}`, activeExtraTopic === 'all', openCardIds.has(q.id)));
         });
         frag.appendChild(list);
       }
@@ -5214,12 +7409,12 @@ END;`,
           nextBtn.addEventListener('click', () => switchTab(next.id));
           nav.appendChild(nextBtn);
         } else {
-          const mixBtn = document.createElement('button');
-          mixBtn.type = 'button';
-          mixBtn.className = 'btn btn-primary';
-          mixBtn.textContent = 'Karma Sınav Moduna Geç →';
-          mixBtn.addEventListener('click', () => switchTab('mix'));
-          nav.appendChild(mixBtn);
+          const extraBtn = document.createElement('button');
+          extraBtn.type = 'button';
+          extraBtn.className = 'btn btn-primary';
+          extraBtn.textContent = 'Ekstra Sorulara Geç (100 Soru) →';
+          extraBtn.addEventListener('click', () => switchTab('extra'));
+          nav.appendChild(extraBtn);
         }
 
         frag.appendChild(nav);
